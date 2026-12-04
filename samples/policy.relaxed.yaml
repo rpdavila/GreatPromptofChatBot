@@ -1,0 +1,28 @@
+# Relaxed policy for the same fictional company.
+# Used in the demo to show that the same script gives a different report.
+schema_version: 1
+company: Musterhandel GmbH (fictional)
+
+approved_destinations:
+  - shop-ai.openai.azure.com
+
+allowed_deployment_types: [data_zone_eu, regional, global]
+
+# Only bank and card data must never be sent.
+never_send: [iban, card_number]
+
+max_log_retention_days: 365
+
+# Same detectors as the strict policy, so events record the same categories.
+# A category that is not in never_send is recorded but not reported as a deviation.
+custom_detectors:
+  customer_no:
+    pattern: 'KD-\d{6}'
+  hr_term:
+    keywords: [salary, dismissal, warning letter]
+
+priority:
+  approved_destinations: high
+  allowed_deployment_types: medium
+  never_send: high
+  max_log_retention_days: low
