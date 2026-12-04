@@ -63,14 +63,16 @@ which hands them a copy with none of this project's work in it.
 
 ### What is unfinished, and what the next step is
 
-1. **Codex is installed but not callable.** It is at
-   `C:UsersafaeAppDataRoaming
-pm`, which is not on PATH. npm's global
-   prefix was moved there (from the version-specific nvm install directory) so
-   global packages survive a Node upgrade; `vercel`, `qwen` and `vc` live
-   there too and have never been reachable either. Adding that one directory to
-   the user PATH fixes all of them. `scripts/review.sh:99` is `has codex ||
-   logic_tool=claude`, so until then every review stays `same-tool`.
+1. **Codex is installed but not usable for reviews.** Two separate problems.
+   First, it is at `C:\Users\rafae\AppData\Roaming\npm` (`npm prefix -g`), which
+   is not on PATH; npm's global prefix was moved there, from the
+   version-specific nvm install directory, so global packages survive a Node
+   upgrade, and `vercel`, `qwen` and `vc` live there too and have never been
+   reachable either. Prepending that one directory to PATH makes all four
+   callable. Second, that is not enough: with it on PATH, `codex exec` answers
+   `401 Unauthorized: Missing bearer or basic authentication`, so Codex needs a
+   login as well. `scripts/review.sh:99` is `has codex || logic_tool=claude`, so
+   until both are done every review stays `same-tool`.
 2. **`AGENTS.md:161,202` and `rules/coding-standards.md:15,29,88` still point
    at the `example` branch.** Declined on pull request #5 with a reason:
    `AGENTS.md` section 8 describes this repository as a template throughout, so
@@ -99,7 +101,7 @@ None. No check was weakened or skipped, and no `--no-verify` was used.
   warning look stale rather than binding. The accurate line is: it is not a git
   checkout, so they never run.
 - **Reviewing documentation found more real defects than reviewing code did.**
-  Across pull requests #3 and #5 the logic pass returned NO-SHIP four times, and
+  Across pull requests #3 and #5 the logic pass returned NO-SHIP five times, and
   every blocking finding was a false statement in a document - a citation moved
   by its own commit, a roster that drifted mid-session, a to-do closed by the
   same commit that still claimed to be open. None of these is reachable by any
