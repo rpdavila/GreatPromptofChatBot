@@ -1,0 +1,7 @@
+{"schema_version": 1, "request_id": "a1f03c92", "time": "2026-11-03T09:14:52Z", "user": "staff-04", "destination": "shop-ai.openai.azure.com", "categories": ["card_number"], "counts": {"card_number": 1}}
+{"schema_version": 1, "request_id": "b72e48d1", "time": "2026-11-14T13:41:07Z", "user": "staff-02", "destination": "shop-ai.openai.azure.com", "categories": ["email"], "counts": {"email": 1}}
+{"schema_version": 1, "request_id": "c90a5b3e", "time": "2026-11-17T10:22:31Z", "user": "staff-05", "destination": "translate-free.example", "categories": ["email", "customer_no"], "counts": {"email": 1, "customer_no": 1}}
+{"schema_version": 1, "request_id": "d4417e08", "time": "2026-11-22T15:03:46Z", "user": "staff-03", "destination": "shop-ai.openai.azure.com", "categories": ["iban"], "counts": {"iban": 1}}
+{"schema_version": 1, "request_id": "e58b2f67", "time": "2026-11-25T08:57:19Z", "user": "staff-07", "destination": "shop-ai.openai.azure.com", "categories": ["iban", "customer_no"], "counts": {"iban": 1, "customer_no": 1}}
+{"schema_version": 1, "request_id": "f0c6d1a4", "time": "2026-11-29T11:30:02Z", "user": "staff-03", "destination": "shop-ai.openai.azure.com", "categories": [], "counts": {}}
+{"schema_version": 1, "request_id": "0a9e73bb", "time": "2026-12-02T16:48:25Z", "user": "staff-01", "destination": "shop-ai.openai.azure.com", "categories": ["hr_term"], "counts": {"hr_term": 1}}
