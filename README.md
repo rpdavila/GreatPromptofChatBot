@@ -1,13 +1,20 @@
-# Cybersteps Training Starter
+# Data-Flow Auditor
 
-A template for a **way of working with an AI coding agent**. It is not an
-application - there is no product code here yet, and that is the point. What is
-checked in is everything that stays true no matter what you build: the rules the
-agent reads, the review agents that check its work, the commands that verify every
-change, and the automation that runs those commands for you.
+A tool that sits between staff and an internal AI model and reports what left the
+building. It reads two things - a gateway log of what was sent and where, and
+Azure settings read only - and produces a report measured against the company's
+own policy file. The message text itself is never stored; there is no field for
+it. `docs/project-brief.md` is the brief, `docs/formats.md` defines the
+`events.jsonl` line, and `samples/` holds example logs and policies.
 
-You bring the idea. The agent asks you questions about it, writes a short plan,
-and builds it inside this structure, one verified step at a time.
+**There is no application code yet.** `src/` and `tests/` still hold the
+placeholders this repository started from. What is already real is the way of
+working: the rules the agent reads, the review passes that check its work, the
+commands that verify every change, and the automation that runs them.
+
+This repository began as the [Cybersteps Training
+Starter](https://github.com/CyberstepsDE/VibeEngineering) template, and most of
+what follows is that way of working, unchanged.
 
 ## What is inside
 
@@ -65,8 +72,11 @@ Every tracked file, and why it is there:
 │   └── pull_request_template.md       - what a pull request here must say
 ├── docs/
 │   ├── adr/                           - settled decisions, one file each; read one before changing what it governs
+│   ├── project-brief.md               - what this tool is for and what it deliberately does not do
+│   ├── formats.md                     - the events.jsonl line and the policy file, defined
 │   ├── DEPLOYMENT.md                  - for the agent: putting a project online, when the person wants it (any host)
 │   └── LAB.md                         - a worked example: one app built stage by stage, taken online with Vercel
+├── samples/                           - example gateway logs (one valid, one invalid) and two policy files
 ├── src/                               - the application (today: a one-page placeholder to delete)
 │   ├── main.tsx
 │   ├── ui/App.tsx
@@ -106,8 +116,9 @@ Three words worth defining once:
 - Recommended: [gitleaks](https://github.com/gitleaks/gitleaks), so a secret is
   caught on your machine before it leaves it. Without it the commit hook warns and
   CI still scans.
-- Optional: a [GitHub](https://github.com) account, once you want the project on
-  GitHub (pull requests and CI). A local project needs none.
+- **A [GitHub](https://github.com) account with access to this repository.** Not
+  optional here: `main` is protected, so every change reaches it through a pull
+  request with green checks and one approving review.
 
 ### Windows
 
@@ -137,15 +148,22 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
 
 ## How to use it, step by step
 
-1. **Get a copy onto your machine** with git, one folder per project:
+1. **Get a copy onto your machine** with git:
+   ```bash
+   git clone https://github.com/rpdavila/GreatPromptofChatBot.git
+   ```
+   On Windows, run it in PowerShell after the setup above. **Clone it, do not
+   download it as a ZIP.** A ZIP does contain `.githooks/pre-commit` and
+   `.githooks/pre-push` - they are tracked files - but it is not a git checkout,
+   so `npm ci` cannot switch them on and they never run: no secret scan before a
+   commit, no checks before a push. Seeing the files is not having the hooks.
+
+   Starting a NEW project from the template rather than joining this one:
    ```bash
    git clone https://github.com/CyberstepsDE/VibeEngineering.git my-project
    ```
-   On Windows, run it in PowerShell after the setup above. Clone it, do not
-   download it as a ZIP: the way of working needs git.
-   That is all a local project needs. If you want the project on GitHub from
-   the start, press "Use this template" -> "Create a new repository" instead and
-   clone your new repository; later works too, the agent can connect it for you.
+   One folder per project. Or press "Use this template" -> "Create a new
+   repository" on that repository and clone yours.
 2. **Open the folder in your AI coding agent.** The project's dependencies are
    installed by the agent, not typed by you.
 3. **Type `/onboarding` the first time** - the agent walks you through the setup
@@ -163,11 +181,12 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
    `docs/DEPLOYMENT.md`: you choose the host, and a project people rely on gets
    a staging environment before production.
 
-For the next idea, start again from a fresh copy - every project gets its own
-folder and history. The rules, agents and checks come with it; `src/` and
-`tests/` are placeholders you replace. `docs/LAB.md` is one worked example that
-builds an app stage by stage and takes it online with GitHub and Vercel; your
-own project needs neither.
+`src/` and the `placeholder*` files in `tests/` are still the template's
+placeholders, to be replaced by the auditor itself. `tests/hooks/` is not a
+placeholder - it holds the real tests for the commit guard, the push hook and
+the verdict reader, and most of the 31 tests are there. `docs/LAB.md` is a worked example that builds an app stage by
+stage and takes it online with GitHub and Vercel - a reference, not a plan for
+this project.
 
 ## The two review passes
 
@@ -218,26 +237,26 @@ Honesty about which rules have teeth:
 | Rule | What actually holds it | Honest label |
 | --- | --- | --- |
 | No commit on `main` | `.claude/hooks/no-main-commit.sh` exits 2 | **Blocks, in Claude Code only.** Codex, Cursor and a human terminal never run it. It fails open on any parse error, by design. |
-| No push to `main` | `.githooks/pre-push` | **Blocks, for every tool**, once `npm ci` has enabled the hooks (in a git checkout; a ZIP download has no git and no hooks). `git push --no-verify` skips it. |
+| No push to `main` | `.githooks/pre-push` | **Blocks, for every tool**, once `npm ci` has enabled the hooks - which needs a git checkout. A ZIP download ships the hook files but cannot enable them, so nothing runs. `git push --no-verify` skips it. |
 | `npm run verify` green before a push | `.githooks/pre-push` | **Blocks** a red commit when it is your clean checkout. A local project never pushes, so there the agent runs `npm run verify` before each commit instead. When the pushed commit is another branch or the tree has uncommitted or untracked files, it prints NOT VERIFIED and lets the push through; CI runs the same check on the pull request. Same `--no-verify` caveat. |
 | No secret in a commit | `.githooks/pre-commit` (gitleaks) and the CI `secrets` job | **Blocks locally only when gitleaks is installed**; otherwise it warns, and `git commit --no-verify` skips it. CI scans the whole history on every pull request - but a secret that reached GitHub is already exposed and must be replaced. |
 | Two review passes before merge | `scripts/review.sh` records verdicts; `.githooks/pre-push` checks them | **Warns only.** It never blocks. Merging unreviewed work is a choice you make, not something the tooling prevents. |
-| `npm run verify` green on every change | `.github/workflows/ci.yml` runs it on every pull request | **Runs server-side, once the project is on GitHub; a local project has no CI.** A red check is a visible signal on the PR; whether it may merge anyway depends on your repository's branch protection settings. |
+| `npm run verify` green on every change | `.github/workflows/ci.yml` runs it on every pull request | **Runs server-side and blocks.** `main` is protected: a pull request is required, `verify`, `windows`, `secrets` and `browser` must be green, the branch must be up to date, and one approving review is required. See `docs/adr/ADR-0001-branch-protection-on-main.md`. Admins can still override deliberately. |
 | Load context before acting | SessionStart hook prints "run /start first" | **Reminds only.** |
 | Think before changing anything | A short reminder on every message, in Claude Code (`settings.json`) and Codex (`.codex/hooks.json`) | **Reminds only.** Codex runs it after you trust the project's hooks once with `/hooks`. |
 | No force push | `.claude/settings.json` denies `git push --force ...` | **Blocks in Claude Code**, for that spelling only. `--force-with-lease` (your own branch, after a rebase) stays allowed. |
 | Everything else in `AGENTS.md` and `rules/` | The agent reading it | **Convention.** It binds by being read, which is why `AGENTS.md` is short. |
 
-## The finished example
+## A finished example
 
-The `example` branch was never stripped down. It holds a small, complete
-application - a phishing-report triage queue - built through this exact workflow
-from start to finish. Look there to see what a finished change, reviewed and
-passing every check, actually looks like:
+This repository has no `example` branch. The template it came from does: a small,
+complete phishing-report triage queue built through this exact workflow. Look
+there to see what a finished change, reviewed and passing every check, looks
+like, in a separate clone:
 
 ```bash
-git switch example
-npm run verify
+git clone -b example https://github.com/CyberstepsDE/VibeEngineering.git example-app
+cd example-app && npm ci && npm run verify
 ```
 
 ## License

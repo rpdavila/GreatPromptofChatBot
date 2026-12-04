@@ -22,8 +22,8 @@ two SHIP verdicts and `.githooks/pre-push` warns when they are missing, but it
 never refuses. `.claude/hooks/no-main-commit.sh` blocks only in Claude Code,
 and no other tool runs it. The two git hooks are skippable with `--no-verify`
 (the Claude Code hook is not: `--no-verify` does not reach it), and they only
-exist in a clone where somebody ran `npm ci` - a teammate working from a ZIP
-download has neither git nor hooks.
+exist in a clone where somebody ran `npm ci`. A ZIP download ships the hook
+files but is not a git checkout, so they can never be switched on.
 
 So the question was which gates become server-side rules that no laptop can
 skip, and which stay habits.

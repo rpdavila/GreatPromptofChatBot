@@ -90,11 +90,15 @@ application code. eslint 9.39.5 declares `cross-spawn: ^7.0.6` and the patched
    the brief nor the formats. Either the file is renamed or the skill is
    widened; not decided, and not this change's to decide. Until then, read
    `docs/` by hand at the start of a session.
-6. **README.md's file map is incomplete again.** It claims to list every tracked
-   file. `samples/`, `docs/formats.md` and `docs/project-brief.md` are not in
-   it. This change added `WORK_LOG.md` and `docs/adr/` to that map; the
-   missing entries came from pull request #1 and were deliberately left for
-   their author rather than edited here.
+6. **`AGENTS.md` and `rules/coding-standards.md` still point at an `example`
+   branch this repository does not have.** `git ls-remote --heads origin`
+   returns only `main` and `alex/formats`; the example branch is on the
+   template. Five places say otherwise: `AGENTS.md:161,202` and
+   `rules/coding-standards.md:15,29,88`. `AGENTS.md` is read by every agent at
+   session start, so this is the same false claim that was just removed from the
+   README, in the file that matters most. Not fixed with the README because
+   `AGENTS.md` section 8 describes this repository as a template throughout, and
+   reframing the contract is its own change, not a line edit.
 7. The repository is **public** and holds nothing secret. That stops being
    comfortable the moment the project needs a key.
 8. The branch `origin/alex/formats` was merged as pull request #1 while
@@ -156,8 +160,12 @@ Team facts worth carrying forward:
 
 - The git hooks are enabled per clone by `npm ci`
   (`git config core.hooksPath .githooks`). A teammate who has not run it has no
-  local secret scan and no pre-push gate; a ZIP download has neither git nor
-  hooks. Each person runs `/onboarding` on their own machine.
+  local secret scan and no pre-push gate. A ZIP download DOES contain
+  `.githooks/pre-commit` and `.githooks/pre-push` - they are tracked and
+  `.gitattributes` has no `export-ignore`, confirmed with
+  `git archive | tar -t` - but it is not a git checkout, so `npm ci` cannot
+  switch them on and they never run. Seeing the files is not having the hooks.
+  Each person runs `/onboarding` on their own machine.
 - `/cross-review` evidence lives in `.git/review-evidence/<sha>/`, inside
   `.git`, so it is never pushed. **Review verdicts do not travel between
   machines.** The pull request body is the only place a verdict becomes visible
