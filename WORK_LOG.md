@@ -3,6 +3,112 @@
 Newest first. Written by `/save` at the end of a session, read by `/start` at the
 start of the next one. A claim in here is only as good as the command behind it.
 
+## 2026-12-04 (later) - README reframed, docs corrected, Codex installed
+
+Same day, after the first entry below. Read that one too: it holds the
+onboarding, the audit fix and why main is protected.
+
+### What changed, and where
+
+- `README.md` - reframed around this project. Merged as `b280b50`, pull
+  request #5. Title and opening now describe the Data-Flow Auditor and say
+  plainly that no application code exists yet; the file map gains
+  `docs/project-brief.md`, `docs/formats.md` and `samples/`; a GitHub account
+  moved from "optional" to required; the clone instruction points here instead
+  of at the template; the enforcement table's CI row states the real protection
+  instead of saying it "depends"; "The finished example" no longer tells you to
+  run `git switch example`, a branch this repository does not have.
+- `WORK_LOG.md` and `docs/adr/ADR-0001` - the ZIP wording corrected, same
+  commit.
+- Issue #4 - body edited and a correction comment posted, naming all three
+  teammates.
+- Not a file: Codex installed; npm's global prefix moved.
+
+### Why
+
+The README's opening said "it is not an application - there is no product code
+here yet, and that is the point", while `docs/project-brief.md` already
+described the Data-Flow Auditor. Step 1 told newcomers to clone the template,
+which hands them a copy with none of this project's work in it.
+
+### What was verified, and how
+
+- `npm run verify` green on `b280b50` (main, after the merge) and on this
+  branch: 31 tests in 4 files, build ok.
+- All four CI jobs green on pull request #5.
+- `/cross-review` on `bb6946f`: logic SHIP, security SHIP, `same-tool`.
+- Branch protection re-read from the API before claiming it in the README:
+  `verify, windows, secrets, browser`, `strict: true`, `approvals: 1`,
+  `enforce_admins: false`.
+- The ZIP claim, which was the session's most useful correction:
+  `git ls-files .githooks` lists both hooks, `.gitattributes` has no
+  `export-ignore`, and `git archive | tar -t` shows `.githooks/`,
+  `pre-commit` and `pre-push` all present in an archive.
+- No `example` branch here: `git ls-remote --heads origin` returns only `main`
+  and `alex/formats`.
+
+### What was NOT verified, and why not
+
+- **Every review this session ran `same-tool`.** Codex is installed but not on
+  PATH, so both passes ran on Claude, which also wrote the changes.
+- **Nobody has downloaded a ZIP from GitHub and run `npm ci` in it.** The ZIP
+  claim rests on `git archive`, which produces the same tracked tree, not on
+  the actual download.
+- **Branch protection has still never been observed refusing a push to `main`.**
+  It was observed refusing a MERGE (pull request #3 sat at `BLOCKED` /
+  `REVIEW_REQUIRED` with all checks green).
+- One review round returned nothing after 2400s and was simply re-run; the cause
+  was never established. A usage limit is the first thing to rule out if it
+  recurs.
+
+### What is unfinished, and what the next step is
+
+1. **Codex is installed but not callable.** It is at
+   `C:UsersafaeAppDataRoaming
+pm`, which is not on PATH. npm's global
+   prefix was moved there (from the version-specific nvm install directory) so
+   global packages survive a Node upgrade; `vercel`, `qwen` and `vc` live
+   there too and have never been reachable either. Adding that one directory to
+   the user PATH fixes all of them. `scripts/review.sh:99` is `has codex ||
+   logic_tool=claude`, so until then every review stays `same-tool`.
+2. **`AGENTS.md:161,202` and `rules/coding-standards.md:15,29,88` still point
+   at the `example` branch.** Declined on pull request #5 with a reason:
+   `AGENTS.md` section 8 describes this repository as a template throughout, so
+   reframing the contract is its own change, not five line edits. The README
+   half of that question is now answered; the `AGENTS.md` half is open.
+3. `/start` step 1.4 reads `docs/PRODUCT_BRIEF.md`; the file is
+   `docs/project-brief.md`. Rename the file or widen the skill. Unchanged from
+   the entry below.
+4. Nine moderate npm advisories, deferred by choice.
+5. **Both pull requests merged by the author with zero approvals**, using the
+   admin override that `enforce_admins: false` permits (#3 and #5). Teammates
+   cannot do this - for them the approval is mandatory. If that asymmetry is
+   unwanted, either start requesting approvals or change the rule and supersede
+   ADR-0001.
+
+### Shortcuts added this session
+
+None. No check was weakened or skipped, and no `--no-verify` was used.
+
+### Anything that surprised me
+
+- **A ZIP download ships the hook files.** The warning everyone repeats - "a ZIP
+  has no hooks" - is wrong about the files and right about the effect. Somebody
+  who unzips this project sees `.githooks/pre-commit` and `.githooks/pre-push`
+  sitting there while the documentation says they are absent, which makes the
+  warning look stale rather than binding. The accurate line is: it is not a git
+  checkout, so they never run.
+- **Reviewing documentation found more real defects than reviewing code did.**
+  Across pull requests #3 and #5 the logic pass returned NO-SHIP four times, and
+  every blocking finding was a false statement in a document - a citation moved
+  by its own commit, a roster that drifted mid-session, a to-do closed by the
+  same commit that still claimed to be open. None of these is reachable by any
+  test.
+- **`npm update <one package>` rewrote metadata on eleven unrelated entries.**
+  Noted in the first entry; it held up under review.
+
+---
+
 ## 2026-12-04 - onboarding, audit fix, branch protection
 
 **What this session was.** The first session on this clone: `/onboarding` end to
