@@ -18,6 +18,7 @@ Every tracked file, and why it is there:
 ├── AGENTS.md                          - the contract: rules an AI agent reads before doing anything
 ├── CLAUDE.md                          - a stub that points Claude Code at AGENTS.md
 ├── README.md                          - this file
+├── WORK_LOG.md                        - what each session did, written by /save, read by /start
 ├── LICENSE                            - MIT
 ├── rules/                             - the detail behind AGENTS.md, one topic per file
 │   ├── less-is-more.md                - gate 1: not a single unnecessary character
@@ -63,6 +64,7 @@ Every tracked file, and why it is there:
 │   ├── workflows/ci.yml               - CI: typecheck, lint, test, build, audit and a secret scan on every pull request, on Linux and on Windows
 │   └── pull_request_template.md       - what a pull request here must say
 ├── docs/
+│   ├── adr/                           - settled decisions, one file each; read one before changing what it governs
 │   ├── DEPLOYMENT.md                  - for the agent: putting a project online, when the person wants it (any host)
 │   └── LAB.md                         - a worked example: one app built stage by stage, taken online with Vercel
 ├── src/                               - the application (today: a one-page placeholder to delete)

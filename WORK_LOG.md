@@ -1,0 +1,174 @@
+# Work log
+
+Newest first. Written by `/save` at the end of a session, read by `/start` at the
+start of the next one. A claim in here is only as good as the command behind it.
+
+## 2026-12-04 - onboarding, audit fix, branch protection
+
+**What this session was.** The first session on this clone: `/onboarding` end to
+end, then the two pieces of real work it turned up.
+
+### What changed, and where
+
+- `package-lock.json` - `cross-spawn` 7.0.6 to 7.1.2. Merged as `7248b10`
+  (pull request #2, commit `5003cd9`). `package.json` untouched.
+- `WORK_LOG.md`, `docs/adr/ADR-0001-branch-protection-on-main.md` - this note
+  and the ruling behind the branch protection. New files, this branch.
+- Not a file: `main` on GitHub now carries a branch protection rule. That lives
+  in repository settings, not in the repository, which is why the ADR exists.
+
+### Why
+
+`npm ci` on a fresh clone reported a critical advisory against `cross-spawn`
+7.0.6. `.github/workflows/ci.yml:27` runs `npm audit --audit-level=high`, which
+exited 1, so every pull request would have failed CI before touching any
+application code. eslint 9.39.5 declares `cross-spawn: ^7.0.6` and the patched
+7.1.2 satisfies that range, so a lockfile refresh was the whole fix.
+
+### What was verified, and how
+
+- `npm run verify` green on `7248b10` (this merge, on main, after the merge).
+- `npm run verify` green on `5003cd9`: typecheck, lint, 31 tests in 4 files,
+  build. Re-run independently by `.githooks/pre-push` on the same commit.
+- `npm ci` clean from the new lockfile; `cross-spawn` resolves to 7.1.2.
+- `npm run test:e2e` green: 1 Playwright test, Chromium.
+- `npm audit --audit-level=high` exit 0, locally and in CI.
+- All four CI jobs green on pull request #2: `verify`, `windows`, `secrets`,
+  `browser`.
+- `/cross-review` on `5003cd9`: logic SHIP, security SHIP, recorded `same-tool`.
+  Evidence at `.git/review-evidence/5003cd99375c1e61a159d31c3b7c045290753a4b/`.
+- Branch protection read back from the GitHub API after being set.
+
+### What was NOT verified, and why not
+
+- **Both review passes ran on Claude, which also wrote the change**
+  (`same-tool`). Codex is not installed on this machine. That is weaker than an
+  independent review and the pull request says so.
+- **Branch protection is confirmed stored, not observed refusing a push.**
+  Testing enforcement would have meant pushing to `main` with `--no-verify` to
+  get past the local hook first. Not done on purpose.
+- **The logic pass is read-only by contract**: it ran no `npm` command. Its
+  conclusions rest on reading sources plus the author's and the script's runs.
+- **Neither pass ruled out a high advisory in the other 248 packages.** The
+  logic pass hand-checked 6 and found them clear of high and critical.
+- **Nobody saw Claude Code dispatch `.claude/hooks/no-main-commit.sh` in a live
+  session**, because nothing tried to commit on `main`. The script's refusal
+  itself is NOT unverified: `tests/hooks/no-main-commit.test.ts` runs the real
+  script through bash against throwaway repositories and asserts exit 2 in 18
+  places, and that file runs inside `npm run verify`, which was green here. What
+  is untested on this machine is the PreToolUse dispatch, not the guard.
+- Nobody opened the built `dist/` in a browser. The dev server at
+  http://127.0.0.1:4173 was opened and showed the placeholder page; the
+  production build was only built, never served.
+
+### What is unfinished, and what the next step is
+
+1. **Codex is not installed.** Until it is, every `/cross-review` is
+   `same-tool`. Install it and approve this project's hooks with `/hooks`.
+2. **Nine moderate advisories remain open**: `@vitest/mocker` (<=4.1.11),
+   `minimatch` (7.0.0-11.0.7) via typescript-eslint, and the typescript-eslint
+   packages themselves. `--audit-level=high` does not fail on them. Deliberately
+   left to their own change, which would move the test runner and the linter.
+3. **`npm audit fix` does not work on this tree at all.** npm 10.9.0 throws
+   `TypeError: Cannot read properties of null (reading 'edgesOut')` in
+   arborist's `#loadPeerSet` while resolving vitest's peers. The command is
+   recommended by npm's own audit output ("To address all issues, run: npm
+   audit fix"), NOT by anything in this repository: `git grep -i "audit fix"`
+   matches only this file, and README.md mentions audit only once, in its file
+   map, to say that CI runs it (no line number here on purpose: this change
+   moved that line, and a citation that moves is a citation that rots). So there is nothing here to annotate; the open question is whether to
+   upgrade npm. Not done.
+4. **No application exists yet.** `src/` and `tests/placeholder*` are still the
+   template's placeholders, and there is no `GLOSSARY.md`.
+5. **`/start` will not find the project brief.** While this branch was open,
+   pull request #1 (`alex/formats`, approved and merged 2026-12-04T14:21:03Z)
+   added `docs/project-brief.md`, `docs/formats.md` and a top-level
+   `samples/` directory. The brief describes a gateway-log auditor with a
+   specified `events.jsonl` line format, so "no application exists yet" above
+   means no CODE, not no product definition. `/start` step 1.4 reads `docs/PRODUCT_BRIEF.md`
+   (`.claude/skills/start/SKILL.md:22`) - a different name, so it loads neither
+   the brief nor the formats. Either the file is renamed or the skill is
+   widened; not decided, and not this change's to decide. Until then, read
+   `docs/` by hand at the start of a session.
+6. **README.md's file map is incomplete again.** It claims to list every tracked
+   file. `samples/`, `docs/formats.md` and `docs/project-brief.md` are not in
+   it. This change added `WORK_LOG.md` and `docs/adr/` to that map; the
+   missing entries came from pull request #1 and were deliberately left for
+   their author rather than edited here.
+7. The repository is **public** and holds nothing secret. That stops being
+   comfortable the moment the project needs a key.
+8. The branch `origin/alex/formats` was merged as pull request #1 while
+   this one was open, which is why this branch was rebased onto `3148ecf`.
+
+### Shortcuts added this session
+
+None. No `shortcut:` comment was written, and no check was weakened or skipped.
+
+### Anything that surprised me
+
+- **The critical advisory was never reachable in this project.** Be precise
+  about why, because the sloppy version of this sentence gives the wrong test.
+  `cross-spawn` IS loaded on every `eslint .` run: `lib/cli.js:30` requires
+  `./shared/runtime-info`, which requires `cross-spawn` at top level
+  (`runtime-info.js:13`). What sits behind `--init`, `--mcp`,
+  `--inspect-config` and `--env-info` are the `spawn.sync` CALLS
+  (`bin/eslint.js:149,164`, `lib/cli.js:303-308`, `runtime-info.js:53`). Both
+  advisories concern how cross-spawn builds a command line when it spawns, so
+  `eslint . --max-warnings 0`, which never reaches a spawn, cannot trigger
+  them. The fix bought a green gate, not a closed hole. The reusable test is
+  "is the vulnerable code PATH called?", never "is the module imported?" - the
+  first draft of this entry said "loaded", which answers the opposite way.
+- **`npm update cross-spawn` stripped `"peer": true` from 11 unrelated lockfile
+  entries.** Collateral from npm's resolver, not the fix. Kept rather than
+  hand-edited down to a 3-line diff, because a hand-edited lockfile is one no
+  command can reproduce, and the committed integrity hash matches what the
+  registry publishes - exactly the check a hand-edit would fail.
+- **`pkill -f vite` reported success while the port still answered HTTP 200.**
+  An exit status is not evidence that a thing happened.
+
+### Correction, later in the same session
+
+The first draft of ADR-0001 said this was a solo repository and used that to
+reject requiring an approving review. **That premise was never checked and was
+wrong.** `gh api repos/<owner>/<repo>/collaborators` returns **four** accounts
+with push access: `rpdavila` (admin), `alexap120`, `e-Itohan` and
+`ChikiCharlie`. Three of them were there when the decision was made; `e-Itohan`
+was added at 2026-12-04T13:43:59Z, minutes after this entry first said "three".
+Re-read the roster rather than trusting this line: it is the kind of fact that
+drifts between sessions. The branch `origin/alex/formats` belongs to that team,
+not to a stranger.
+
+The owner confirmed the team agrees, so the rule was changed and re-applied:
+`required_approving_review_count` 0 to 1, everything else unchanged. Read back
+from the API: approvals required 1, dismiss stale reviews true, enforce on
+admins false. ADR-0001 was rewritten before it was ever merged, so there is no
+superseded record to chase.
+
+Consequences now live for everyone with push access:
+
+- Nobody merges their own work UNREVIEWED: GitHub refuses a self-approval, so
+  somebody else must approve. Once they have, the author merges it themselves
+  like anyone with write access. The approval is the gate, not the button.
+- A push to a reviewed branch drops the approval (`dismiss_stale_reviews`).
+- `rpdavila` can still override deliberately (`enforce_admins: false`).
+
+Team facts worth carrying forward:
+
+- The git hooks are enabled per clone by `npm ci`
+  (`git config core.hooksPath .githooks`). A teammate who has not run it has no
+  local secret scan and no pre-push gate; a ZIP download has neither git nor
+  hooks. Each person runs `/onboarding` on their own machine.
+- `/cross-review` evidence lives in `.git/review-evidence/<sha>/`, inside
+  `.git`, so it is never pushed. **Review verdicts do not travel between
+  machines.** The pull request body is the only place a verdict becomes visible
+  to the team.
+- `/cross-review` runs the branch's own `npm run verify` locally with the
+  runner's permissions. It is for your own and your teammates' work, never for
+  a branch from somebody you do not trust.
+- No `CODEOWNERS` file exists. Nothing routes a review to a particular person.
+  Deliberately left open in ADR-0001 until the team has areas of ownership.
+
+**What this cost:** an assumption stated as a premise in a decision record. The
+lesson is already in `rules/critical-thinking.md` ("a constraint nobody
+mentioned"); the command that would have caught it took two seconds and was not
+run until somebody asked a question that made it relevant.
