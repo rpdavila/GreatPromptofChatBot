@@ -71,8 +71,11 @@ which hands them a copy with none of this project's work in it.
    reachable either. Prepending that one directory to PATH makes all four
    callable. Second, that is not enough: with it on PATH, `codex exec` answers
    `401 Unauthorized: Missing bearer or basic authentication`, so Codex needs a
-   login as well. `scripts/review.sh:99` is `has codex || logic_tool=claude`, so
-   until both are done every review stays `same-tool`.
+   login as well. Every manifest in `.git/review-evidence/` records
+   `"author": "claude"`, so the lines that force the fallback are
+   `scripts/review.sh:103` for the logic pass and `:108` for the security one,
+   not the `has codex ||` on line 99, which only runs for an `other` author.
+   Until both problems are fixed, every review stays `same-tool`.
 2. **`AGENTS.md:161,202` and `rules/coding-standards.md:15,29,88` still point
    at the `example` branch.** Declined on pull request #5 with a reason:
    `AGENTS.md` section 8 describes this repository as a template throughout, so
