@@ -3,6 +3,124 @@
 Newest first. Written by `/save` at the end of a session, read by `/start` at the
 start of the next one. A claim in here is only as good as the command behind it.
 
+
+## 2026-12-04 (third) - the work log entry reviewed and merged
+
+A short session with one job: get the previous session's note onto `main`. It
+did not pass its own review the first time. Read the two entries below for the
+work the note describes; this one is about what reviewing that note found.
+
+### What changed, and where
+
+- `WORK_LOG.md` only. Merged as pull request #6, replayed onto `main` as
+  `0dd93bb`, `39af0c3` and `819b06c`. No code, no rule, no skill touched.
+- Not a file: the branch `session-log-2026-12-04-part2` is gone, local and
+  remote.
+
+### Why
+
+`86e6e50` was committed but never pushed, so a finished note sat on a local
+branch where nothing could read it. Two defects in it were found by the logic
+pass before it merged, and a third fact was found while fixing them.
+
+### What was verified, and how
+
+- **Three review rounds**, each on its own commit: `86e6e50` logic NO-SHIP,
+  `b3db463` logic SHIP, `f9f0ba9` logic SHIP. Security SHIP on all three. All
+  `same-tool`. Evidence under `.git/review-evidence/<sha>/`.
+- **The destroyed path**, the blocking finding. The file held
+  `C:Users<CR>afaeAppDataRoaming<LF>pm`: `\r` and `\n` eaten as escapes when
+  the entry was written, splitting the backtick span across two lines.
+  `grep -nP "[\x00-\x08\x0B-\x1F]" WORK_LOG.md` found it as the only control
+  characters in the file, and finds nothing now. The correct value,
+  `C:\Users\rafae\AppData\Roaming\npm`, is what `npm prefix -g` returns.
+- **The NO-SHIP count.** "four times" was five:
+  `for f in .git/review-evidence/*/manifest.json; do jq -r ... ; done` lists
+  `86bd7cc`, `72b0660`, `02e3132` (#3) and `12373d2`, `5ed5d2e` (#5).
+- **The `scripts/review.sh:99` citation** was an exact quote of a line that
+  never runs here: it is inside `if [ "$author" = other ]` (line 97), and all
+  eleven manifests record `"author": "claude"`. Lines 103 and 108 are the ones
+  that force the fallback. Line numbers read with `awk`.
+- **Codex answers 401.** With `C:\Users\rafae\AppData\Roaming\npm` prepended to
+  PATH, `codex --version` prints `codex-cli 0.174.0` and `codex exec` returns
+  `401 Unauthorized: Missing bearer or basic authentication`.
+- `npm run verify` green on `f9f0ba9` and again on `819b06c` (main, after the
+  merge): 31 tests in 4 files, build ok. Re-run by `.githooks/pre-push` on
+  `f9f0ba9`.
+- All four CI jobs green on pull request #6: `verify`, `windows`, `secrets`,
+  `browser`.
+- The merged content was checked on `main`, not assumed: no control characters,
+  and `WORK_LOG.md:67` holds the repaired path.
+
+### What was NOT verified, and why not
+
+- **Every pass ran on Claude, which also wrote the change.** Three more
+  `same-tool` rounds.
+- **The 401 was observed by the author, not reproduced by the reviewer**, which
+  stayed read-only by contract. The absent `C:\Users\rafae\.codex\auth.json` is
+  consistent with it, not proof of it. **Nobody has run `codex login`.**
+- **A ZIP download has still never been unzipped and `npm ci` run in it.**
+- **Branch protection has still never been observed refusing a push to `main`.**
+  Three merges have now been observed going through without an approval.
+
+### What is unfinished, and what the next step is
+
+1. **Codex: two problems, both open.** Not on PATH
+   (`C:\Users\rafae\AppData\Roaming\npm`, from `npm prefix -g`; `vercel`, `qwen`
+   and `vc` are there too), and not logged in (401 above). Both must be fixed
+   before any review is independent; `scripts/review.sh:103` and `:108` are what
+   force `same-tool` until then.
+2. **`AGENTS.md:161,202` and `rules/coding-standards.md:15,29,88` still name an
+   `example` branch this repository does not have.** Unchanged, twice declined
+   with the same reason: section 8 describes this repository as a template
+   throughout, so reframing the contract is its own change.
+3. **`WORK_LOG.md` is 293 lines on `main` and `/save` only appends.** `/start`
+   reads it inside a "few thousand words" budget alongside `AGENTS.md`, the
+   README and the brief. Both review rounds raised it unprompted. Decide an
+   archive split before the next entry, not after - this entry makes it worse.
+4. `/start` step 1.4 reads `docs/PRODUCT_BRIEF.md`
+   (`.claude/skills/start/SKILL.md:22`); the file is `docs/project-brief.md`.
+   Rename the file or widen the skill. Open since the first session.
+5. Nine moderate npm advisories, deferred by choice.
+6. **Four of the five merged pull requests were merged by their own author with
+   zero approvals**: #2, #3, #5 and #6, all `rpdavila` to `rpdavila`, all at
+   `reviewDecision: REVIEW_REQUIRED` (`gh pr list --state merged --json
+   number,mergedBy,reviewDecision`). Only #2 (13:08:57Z) predates the protection
+   rule. The exception is the one nobody here wrote: **#1, authored by
+   `alexap120`, approved and merged by `e-Itohan`** - so the gate does work when
+   two people are involved, and what the override bypasses is real. Either start
+   requesting approvals or supersede ADR-0001.
+7. **No application code still exists.** `src/` and `tests/placeholder*` are the
+   template's. Three sessions have now gone to process and documentation. The
+   brief in `docs/project-brief.md` is waiting.
+
+### Shortcuts added this session
+
+None. No check was weakened or skipped, and no `--no-verify` was used.
+
+### Anything that surprised me
+
+- **The work log damaged itself.** A note whose whole job is to be acted on
+  contained a path that could not exist, because of how the text was written to
+  disk, not because anybody mistyped it. No check in this repository looks at
+  prose: `verify` compiles, lints, tests and builds, and a destroyed string in a
+  markdown file passes all four. The review was the only thing between that line
+  and somebody editing their PATH. Second session running where the logic pass
+  found a false statement in a document and nothing else.
+- **Fixing a line made a second problem visible.** The entry promised that one
+  PATH edit made Codex usable. Testing that promise while repairing its path is
+  what turned up the 401. The prescription had never been run by the session
+  that wrote it.
+- **A merge here rewrites the SHA, so review evidence does not survive it.**
+  Pull request #6 was rebase-merged: `f9f0ba9` is not an ancestor of `main`, and
+  `scripts/check-reviews.sh 819b06c` prints `NOT REVIEWED: no review evidence
+  for 819b06c`. The reviewed content did merge - `git rev-parse f9f0ba9^{tree}`
+  equals `819b06c^{tree}` - but the SHA the verdict is keyed to is gone. The
+  same was true of `bb6946f` and `b280b50` last session, noted there as a
+  one-off. It is not a one-off; it is what merging does here. The pull request
+  body is the only durable record of a verdict.
+
+---
 ## 2026-12-04 (later) - README reframed, docs corrected, Codex installed
 
 Same day, after the first entry below. Read that one too: it holds the
