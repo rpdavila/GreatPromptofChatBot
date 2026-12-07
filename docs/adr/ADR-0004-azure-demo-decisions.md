@@ -273,8 +273,11 @@ deviation confirmed. Legal assessment required.", which is the right thing to
 say about a deployment that is inside Microsoft's boundary and outside the
 company's. Whoever builds part D implements the strict reading and writes this
 reason next to it, because the obvious simplification - trust `sku.name` alone -
-silently changes the rule. A company that wants Microsoft's broader boundary
-changes its own policy file, not the code.
+silently changes the rule. No policy field expresses the choice and none is
+added: `loadPolicy` refuses a document with a field it does not know, so an
+invented one would stop the whole audit rather than widen one rule. A company
+that wants Microsoft's broader boundary gets a change to part D and a change to
+`docs/formats.md`, under its section 3.
 
 **The list of EU member nation regions lives in part D's module**, next to the
 code that reads the account's location, and a unit test is its only coverage:
