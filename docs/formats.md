@@ -62,10 +62,13 @@ Notes:
 
 - Built-in detectors (`iban`, `card_number`, `email`) need no entry. IBANs are checked with the mod-97 checksum and card numbers with the Luhn check.
 - A category can be detected and recorded without being in `never_send`. It then appears in events but is not reported as a deviation.
-- The deployment type names above are our own labels. They map to what Azure
-  returns on `Microsoft.CognitiveServices/accounts/deployments` like this,
-  verified against Microsoft's documentation on 2026-12-07
-  (`docs/adr/ADR-0004-azure-demo-decisions.md`):
+- The deployment type names above are our own labels. Azure has more deployment
+  types than these three (provisioned, batch and others); the three we label map
+  to what Azure returns on `Microsoft.CognitiveServices/accounts/deployments`
+  like this, verified on 2026-12-07 against Microsoft's [deployment types
+  article](https://learn.microsoft.com/azure/ai-foundry/openai/how-to/deployment-types)
+  and recorded in `docs/adr/ADR-0004-azure-demo-decisions.md`. `sku.name` comes
+  from the deployment; the location in row 2 is the account's.
 
   | Our label | Azure |
   | --- | --- |
@@ -78,8 +81,9 @@ Notes:
   which can include EFTA countries such as Norway and Switzerland, and Microsoft
   can add regions to a data zone without notice. Our label is read more
   strictly, as the line above says these labels are ours: `data_zone_eu` is true
-  only for an EU member nation. A company that wants Microsoft's broader
-  boundary writes that in its own policy file.
+  only for an EU member nation. No field here expresses that choice: the strict
+  reading is in the code that reads the Azure settings, and widening it is a
+  change there and a change to this file, under section 3.
 - Every finding in the report names its rule using the exact field and value from this file, so the company recognises its own wording.
 
 ## 3. Changing the formats
