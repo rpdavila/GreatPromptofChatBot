@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "company": "Musterhandel GmbH (fictional)",
+  "period": { "from": "2026-11-01T00:00:00Z", "to": "2026-12-03T00:00:00Z" },
+  "events_examined": 7,
+  "unreadable_events": 0,
+  "findings": [
+    {
+      "rule": "approved_destinations",
+      "value": "[shop-ai.openai.azure.com]",
+      "priority": "high",
+      "seen": "1 request from staff-05 went to translate-free.example, which is not an approved destination",
+      "recommendation": "Block translate-free.example at the gateway, or add it to approved_destinations if the company approves it"
+    },
+    {
+      "rule": "allowed_deployment_types",
+      "value": "[data_zone_eu, regional]",
+      "priority": "high",
+      "seen": "The deployment behind shop-ai.openai.azure.com is GlobalStandard, which is the global type",
+      "recommendation": "Send the traffic to a Data Zone deployment in an EU member nation, or add global to allowed_deployment_types if the company approves it"
+    },
+    {
+      "rule": "never_send",
+      "value": "[iban]",
+      "priority": "high",
+      "seen": "2 requests from staff-03 and staff-07 contained an IBAN",
+      "recommendation": "Mask IBANs at the gateway before they reach the AI, or tell staff not to paste them"
+    },
+    {
+      "rule": "never_send",
+      "value": "[card_number]",
+      "priority": "high",
+      "seen": "1 request from staff-04 contained a card number",
+      "recommendation": "Mask card numbers at the gateway before they reach the AI, or tell staff not to paste them"
+    },
+    {
+      "rule": "never_send",
+      "value": "[email]",
+      "priority": "high",
+      "seen": "2 requests from staff-02 and staff-05 contained an email address",
+      "recommendation": "Mask email addresses at the gateway before they reach the AI, or tell staff not to paste them"
+    },
+    {
+      "rule": "never_send",
+      "value": "[customer_no]",
+      "priority": "high",
+      "seen": "2 requests from staff-05 and staff-07 contained a customer number",
+      "recommendation": "Mask customer numbers at the gateway before they reach the AI, or tell staff not to paste them"
+    },
+    {
+      "rule": "never_send",
+      "value": "[hr_term]",
+      "priority": "high",
+      "seen": "1 request from staff-01 contained an HR term",
+      "recommendation": "Tell staff not to discuss salary, dismissal or warning letters with the AI"
+    },
+    {
+      "rule": "max_log_retention_days",
+      "value": "90",
+      "priority": "medium",
+      "seen": "The storage account deletes event blobs after 400 days",
+      "recommendation": "Set the storage account to delete event blobs after 90 days"
+    }
+  ],
+  "checks_that_could_not_run": []
+}

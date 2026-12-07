@@ -1,0 +1,134 @@
+# The shared contract
+
+Status: version 1. This is Step 0 of `docs/adr/ADR-0002-demo-architecture.md`:
+the shapes and the two endpoints that parts A to D build against, with no
+feature logic of their own. `docs/formats.md` already defines the two files
+that travel between machines; this file defines what travels between the parts
+inside the app, and records the four questions ADR-0002 left for Step 0.
+
+## 1. Folder layout
+
+One folder per part, plus one for the shapes they share.
+
+| Folder | Part | Holds |
+|---|---|---|
+| `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`. Types only, plus one constant. |
+| `src/ui/` | A, front end | The chat tab, the auditor tab with the policy picker, the report display. |
+| `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `stand-in.ts`. |
+| `src/auditor/` | C | Policy loader, event reader, the four checks, building the report. |
+| `src/settings/` | D | Reading the Azure deployment and storage settings. Not written yet. |
+
+A part reads `src/shared/` and its own folder. It does not reach into another
+part's folder: that is what the `Gateway` type below is for.
+
+## 2. The shapes
+
+| Shape | Where | Example file |
+|---|---|---|
+| `Event` | `src/shared/event.ts` | `samples/events.example.jsonl` |
+| `Policy` | `src/shared/policy.ts` | `samples/policy.strict.yaml`, `samples/policy.relaxed.yaml` |
+| `Finding`, `CheckResult`, `Report` | `src/shared/report.ts` | `samples/report.strict.example.json`, `samples/report.relaxed.example.json`, `samples/report.could-not-run.example.json` |
+| The endpoints | `src/shared/api.ts` | none; the stand-in answers with the files above |
+
+`Event` and `Policy` are transcriptions of `docs/formats.md`, not a redesign.
+If the two disagree, `docs/formats.md` and `samples/` win.
+
+The three example reports are the written-down report, and they are checked:
+`tests/shared/contract.test.ts` reads each one, compares every finding against
+the policy it names, and compares the event counts against what the real event
+reader returns on the sample logs. The strict and relaxed files are the same
+events under the two policies, which is the demo
+`docs/project-brief.md` asks for: a different report with no code change.
+The third file is the degraded case the brief insists on: lines that could not
+be read, and checks that could not run.
+
+## 3. The two endpoints
+
+Both are POST, both take and return JSON, and both are served by the same
+process that serves the front end (ADR-0004).
+
+### `POST /api/chat`
+
+| | |
+|---|---|
+| Request | `ChatRequest`: `{ "message": "..." }` |
+| Reply | `ChatResponse`: `{ "ok": true, "reply": "..." }` or an error |
+
+It says nothing about detection. The gateway detects, writes the event and
+forwards the message; the person chatting sees only the model's answer. The
+request carries no staff ID: see decision 3.
+
+### `POST /api/audit`
+
+| | |
+|---|---|
+| Request | `AuditRequest`: `{ "policy": "strict", "from": "2026-11-01T00:00:00Z", "to": "2026-12-03T00:00:00Z" }` |
+| Reply | `AuditResponse`: `{ "ok": true, "report": { ... } }` or an error |
+
+`policy` is one of two names, not a file name, so the caller never chooses a
+path. The period is ISO 8601 in UTC with a trailing Z, as in the event log.
+
+### What an error looks like
+
+Both endpoints answer a failure with the same body, `ApiError`:
+
+```json
+{ "ok": false, "code": "bad_request", "message": "Type a message before sending it." }
+```
+
+| `code` | HTTP status | When |
+|---|---|---|
+| `bad_request` | 400 | The request is wrong: an unknown policy, a period that is not a date, an empty message. |
+| `upstream_unavailable` | 502 | Something this app depends on did not answer: the model, Blob Storage. |
+| `internal_error` | 500 | A fault in this app. |
+
+`message` is read by a signed-in member of staff, so it says what to do. It
+never carries a stack trace, a URL with a key in it, or any part of a chat
+message.
+
+## 4. The four questions Step 0 owed
+
+ADR-0002 named four things Step 0 decides. Here they are, with the reason.
+
+**1. The shape of `Finding`.** `rule`, `value`, `priority`, `seen`,
+`recommendation`, which is line for line the finding in
+`docs/project-brief.md`. `value` is the policy's own value rendered as the
+policy wrote it, so the company recognises the rule it wrote
+(`docs/formats.md` section 2, last note). `never_send` fails one category at a
+time, so its findings quote the one category at fault; the other rules quote
+the whole value, because there the whole value is the rule.
+
+**2. Where "Technical deviation confirmed. Legal assessment required." lives.**
+One exported constant, `LEGAL_ASSESSMENT_NOTICE` in `src/shared/report.ts`. A
+report does not carry the sentence in its JSON: that would put a copy in every
+report and every example file. Whatever displays a report with findings
+imports the constant and shows it once.
+
+**3. How the chat request carries the staff ID.** It does not. App Service
+built-in authentication injects the signed-in identity as request headers, and
+Microsoft states that "External requests aren't allowed to set these headers,
+so they're present only if App Service sets them"
+([Work with user identities in Azure App Service authentication](https://learn.microsoft.com/azure/app-service/configure-authentication-user-identities),
+read 2026-12-07). The gateway reads the staff ID from
+`X-MS-CLIENT-PRINCIPAL-ID` there. A staff ID sent by the page would let anyone
+claim any ID, which is the risk ADR-0002 named; a header the page cannot set
+removes it rather than guarding against it.
+
+`X-MS-CLIENT-PRINCIPAL-NAME` is deliberately not used: it is an email address
+or user principal name, and the event log's `user` field is a staff ID such as
+`staff-03` (`docs/formats.md` section 1). Mapping the principal ID to a staff
+ID is part B's work.
+
+**4. Whether to include stand-in endpoints.** Yes:
+`src/gateway/stand-in.ts` implements `Gateway` and answers from the example
+report files. The front end holds a `Gateway` and cannot tell which
+implementation it has, so part A is built and shown before parts B and C
+exist, and part B replaces the stand-in without the front end changing. This
+is the same shape ADR-0004 chose for the model client: one narrow interface,
+a real implementation and a fake, with the tests on the fake.
+
+## 5. Changing this contract
+
+Same rule as `docs/formats.md` section 3. A change gets its own pull request,
+raises `schema_version` if it could break a reader, updates the example files
+in the same pull request, and is told to the team when it merges.

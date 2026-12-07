@@ -1,26 +1,5 @@
 import { parse } from 'yaml'
-
-// Transcribed from docs/formats.md section 2, version 1. Local to part C until
-// Step 0 (ADR-0002) merges the shared Policy type; replace this one with it then.
-export type DeploymentType = 'global' | 'data_zone_eu' | 'regional'
-export type Rule =
-  | 'approved_destinations'
-  | 'allowed_deployment_types'
-  | 'never_send'
-  | 'max_log_retention_days'
-export type Priority = 'high' | 'medium' | 'low'
-export type CustomDetector = { pattern: string } | { keywords: string[] }
-
-export type Policy = {
-  schema_version: 1
-  company: string
-  approved_destinations: string[]
-  allowed_deployment_types: DeploymentType[]
-  never_send: string[]
-  max_log_retention_days: number
-  custom_detectors?: Record<string, CustomDetector>
-  priority: Record<Rule, Priority>
-}
+import type { Policy } from '../shared/policy'
 
 export type LoadPolicyResult = { ok: true; policy: Policy } | { ok: false; problems: string[] }
 
