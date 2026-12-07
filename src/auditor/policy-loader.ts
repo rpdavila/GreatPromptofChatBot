@@ -65,7 +65,9 @@ export function loadPolicy(text: string): LoadPolicyResult {
 
   const version = field('schema_version')
   if (version !== undefined && version !== 1) {
-    problems.push(`schema_version: must be 1, found ${JSON.stringify(version)}`)
+    // No echo of the value: a YAML alias can make it refer to itself, and
+    // serialising that throws.
+    problems.push('schema_version: must be 1')
   }
 
   const company = field('company')
