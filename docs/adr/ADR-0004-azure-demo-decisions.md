@@ -1,0 +1,206 @@
+# ADR-0004: gpt-5.4-mini in Germany West Central, behind tenant sign-in, with two identities
+
+- **Status:** accepted
+- **Date:** 2026-12-07
+- **Decided by:** the repository owner, in a session with Claude Code
+
+## Context
+
+`docs/adr/ADR-0002-demo-architecture.md` decided that the demo runs entirely on
+Azure and then ended with five open questions under **Not decided here**. Nothing
+could be built on top of it: part B could not authenticate, part D could not read
+deployment settings, and nobody could create a resource without a region. This ADR
+answers those five and supersedes that section. ADR-0002 is otherwise unchanged.
+
+Every Azure fact below was read from Microsoft's documentation on 2026-12-07, not
+recalled (`rules/facts-only.md`). The sources are named in Verification.
+
+One fact changed the shape of the answer. Microsoft's model lifecycle policy
+defines the **Deprecated** stage as: "No longer available to new customers - new
+customers can't create deployments or access the model", decided per subscription
+by whether that subscription has ever deployed the version. The retirement
+schedule lists `gpt-4o-mini` (2024-07-18), `gpt-4.1-mini` and `gpt-4.1-nano`
+(2025-04-14) as Deprecated, and `o3-mini` and `o4-mini` as retired on 2026-11-19.
+So the cheapest and most obvious small models are not available to a subscription
+that has not used them before. Cost did not decide this; lifecycle did.
+
+## Decision
+
+### The model and the region
+
+**`gpt-5.4-mini`, version `2026-03-17`, in `germanywestcentral`.**
+
+It is GA until 2027-09-21, the longest remaining life of any small model, and it
+is offered as **both** `DataZoneStandard` and `GlobalStandard` in that region.
+Germany West Central is an EU member nation, which is what makes the policy label
+`data_zone_eu` true rather than decorative.
+
+**Two deployments of the same model.** `samples/policy.strict.yaml` allows
+`[data_zone_eu, regional]` and `samples/policy.relaxed.yaml` adds `global`, so the
+deployment type is the thing the two policies disagree about. The live deployment
+is `GlobalStandard`, which makes the strict policy report a deviation and the
+relaxed policy not - that is the "report differs with no code change" demo from
+`docs/project-brief.md`. A second `DataZoneStandard` deployment of the same model
+shows the clean case.
+
+### Hosting
+
+**One Azure App Service, Linux, Node.** A single process serves the built Vite
+frontend and both gateway endpoints: one resource, one URL, one deploy. The
+repository is already Node and Vite, and App Service carries the sign-in described
+below without any application code.
+
+### Identities: two, not one
+
+Two **user-assigned managed identities**. No keys and no connection strings
+anywhere (`rules/secrets.md`).
+
+| Identity | Roles | Scope |
+| --- | --- | --- |
+| Gateway | Cognitive Services OpenAI User | the Azure OpenAI resource |
+| Gateway | Storage Blob Data Contributor | the storage account |
+| Auditor | Storage Blob Data Reader | the storage account |
+| Auditor | **Reader** | the Azure OpenAI resource AND the storage account |
+
+`docs/project-brief.md` says "The auditor only reads. It never changes Azure
+settings or the event log." With one shared identity that is a promise in prose.
+With two it is a role assignment: the auditor identity holds no write role on
+anything, so the sentence holds even when the auditor's code is wrong.
+
+**The auditor's `Reader` role is not optional.** Both of part D's checks are
+management-plane reads - `Microsoft.CognitiveServices/accounts/deployments/read`
+and `Microsoft.Storage/storageAccounts/managementPolicies/read`. The data-plane
+roles grant neither. Without `Reader` both checks return 403 and the report lists
+them as "could not run" when the real fault is a missing role assignment.
+
+`Reader` is also the correct ceiling: it grants `*/read`, and
+`Microsoft.Storage/storageAccounts/listkeys/action` is an action, not a read, so
+the auditor identity cannot obtain storage account keys. Microsoft lists `listKeys`
+under Reader and Data Access, Storage Account Contributor, Contributor and Owner -
+not under Reader.
+
+The cost: one App Service has a single system-assigned identity, so both must be
+user-assigned, and a host carrying several identities must say which one it wants
+by client ID. The gateway and the auditor each build their own credential from
+their own client ID. They are separate modules already (ADR-0002's work split), so
+the seam exists.
+
+### Restricting the public URL, and the bill
+
+- **App Service built-in authentication ("Easy Auth")**: Require authentication,
+  Microsoft Entra, issuer tenant only. A stranger with the link gets a sign-in
+  page and never reaches the model. Portal configuration; no SDK, no code.
+- **A low tokens-per-minute quota** on the `GlobalStandard` deployment, so a
+  runaway loop cannot produce a large bill whoever is signed in.
+- **An Azure Cost Management budget alert** as a backstop after the fact.
+
+No IP allowlist and no rate limiter. `rules/review-calibration.md` lists "Machinery
+nobody asked for: rate limits, retries, locks, versioning" as a thing to push
+back on, and
+`.claude/agents/security-reviewer.md` says the same. An allowlist also breaks the
+moment somebody presents from a different room.
+
+### No staging
+
+`docs/DEPLOYMENT.md` rule 2 reads "A project people rely on gets a staging
+environment before production." A demo of a fictional company, shown to an
+audience, is not that, so the condition is not met. This also avoids a documented
+limitation: swap with preview does not work when site authentication is enabled on
+a slot, and Easy Auth enables it.
+
+### Tests never call the paid model
+
+`.github/workflows/ci.yml` has no `secrets.*`, no `environment:`, no OIDC and
+read-only permissions, so CI cannot reach Azure at all. Tests must work with no
+credentials.
+
+The gateway reaches the model through one narrow interface with two
+implementations: the real client, and a fake. Tests use the fake, so `npm run
+verify` and all four CI jobs need nothing from Azure. One probe test behind
+`describe.runIf(...)` calls the real deployment and is run by a person before the
+demo - `rules/critical-thinking.md` item 16 says a stand-in proves only itself and
+the real thing must be probed once on the case that matters, and
+`tests/hooks/codex-reminder.test.ts` already uses that skip-if-unavailable shape.
+The detectors and the whole auditor need no model and no stand-in at all.
+
+## Alternatives considered
+
+- **Static Web Apps plus Functions**, or **Container Apps.** Both rejected for a
+  demo: two resources, a second auth story and cold starts in the first case; a
+  Dockerfile, a registry and scale config nothing needs yet in the second.
+- **Sweden Central, West Europe, France Central.** All EU member nations that
+  support this model both ways, all acceptable. Germany West Central was chosen
+  because Musterhandel GmbH is German. Norway East and Switzerland North support
+  the model but are **not** EU member nations, so a DataZone deployment there
+  would make `data_zone_eu` false.
+- **`gpt-5.4-nano`**, the cheapest GA option, rejected: its Data Zone Standard
+  availability in the EU is North Europe only, which would have dictated the region.
+- **`gpt-5-nano`**, also cheap and available both ways in seven EU regions,
+  rejected: it retires on 2027-02-09, about two months from this decision.
+- **`gpt-4o-mini` / `gpt-4.1-mini`.** Cheapest of all and ruled out by the
+  Deprecated gate above, unless this subscription turns out to have deployed them
+  before. Not checked, because the GA options are adequate.
+- **One shared managed identity.** Simpler, and rejected: it would give the
+  auditor write access to the event log it audits, contradicting the brief.
+
+## Consequences
+
+- **The demo cannot be shown by someone outside the tenant** without being given
+  an account. That is the intended cost of Easy Auth.
+- **`docs/formats.md` line 65 is now wrong**: it says the deployment-type mapping
+  "is not verified yet". It is verified (see below), and correcting it is a
+  separate pull request, because `docs/formats.md` section 3 requires one.
+- **`docs/DEPLOYMENT.md` still has no Azure section.** Its own "Other hosts" rule
+  says to write the steps there once they have worked. Nothing has run yet, so
+  writing them now would be inventing a procedure. That is the first deliverable
+  of the Azure setup work, not of this ADR.
+- **`.env.example` is still missing**, though `docs/project-brief.md` and ADR-0002
+  both promise it. It now has at least two known entries, one client ID per
+  identity. It belongs with the first code that reads an environment variable.
+- **Model tables move.** Everything here is a snapshot of 2026-12-07 and must be
+  re-read before any resource is created.
+
+## The deployment-type mapping, verified
+
+`docs/formats.md` asks whoever builds the settings reader to map its own labels to
+what Azure returns. Against `Microsoft.CognitiveServices/accounts/deployments`:
+
+| Policy label | Azure value |
+| --- | --- |
+| `global` | `sku.name` = `GlobalStandard` |
+| `data_zone_eu` | `sku.name` = `DataZoneStandard` **and** the account's location is an EU member nation |
+| `regional` | `sku.name` = `Standard` |
+
+`data_zone_eu` is two fields, not one. Microsoft's rule is that a DataZone
+deployment processes within the EU only when the resource sits in an EU member
+nation; the same SKU in a non-EU region means a different data zone.
+
+`max_log_retention_days` is read from the storage account's management policy:
+`rules[].definition.actions.baseBlob.delete.daysAfterModificationGreaterThan`.
+
+## Verification
+
+Read on 2026-12-07 from Microsoft Learn: the model lifecycle and support policy
+(the Deprecated stage definition), the model retirement schedule (lifecycle and
+retirement dates for every model named here), the Data Zone Standard and Global
+Standard region-availability tables for Europe, the deployment-types article (SKU
+names and the data-zone processing rule), the Azure OpenAI managed-identity
+guidance (Cognitive Services OpenAI User, client ID selection for user-assigned
+identities), the blob authorization article (the three Storage Blob Data roles and
+which roles grant `listKeys`), App Service authentication, and App Service
+deployment slots (the swap-with-preview limitation).
+
+**Not verified, deliberately or otherwise:**
+
+- **No Azure resource exists.** Nothing here has been observed running. Every
+  statement is about what the documentation says, not about what this subscription
+  does.
+- **The price of `gpt-5.4-mini` was not checked.** Microsoft Learn does not carry
+  pricing. At demo volume the difference between the candidates is cents, so
+  lifecycle and availability decided it; if cost ever matters at volume, read the
+  pricing page before relying on this.
+- **Whether `Standard` (regional) exists for `gpt-5.4-mini` is unconfirmed.**
+  Microsoft says regional Standard rolls out last and some newer models skip it.
+  This matters only if the demo wants to show the `regional` label.
+- **Whether this subscription counts as an existing customer** for the Deprecated
+  4.x models was not checked.
