@@ -78,7 +78,7 @@ describe('loadPolicy', () => {
     ['a retention that is not a whole number', strictWith({ max_log_retention_days: 'ninety' }),
       'max_log_retention_days: must be a whole number of days, 0 or more'],
     ['an unknown top-level field', strictWith({ retention_days: 30 }), 'retention_days: not a policy field'],
-    ['an unsupported schema_version', strictWith({ schema_version: 2 }), 'schema_version: must be 1, found 2'],
+    ['an unsupported schema_version', strictWith({ schema_version: 2 }), 'schema_version: must be 1'],
     ['a custom detector named like a built-in',
       strictWith({ custom_detectors: { iban: { pattern: 'DE\\d+' } }, never_send: ['iban'] }),
       'custom_detectors.iban: "iban" is a built-in detector'],
@@ -131,6 +131,13 @@ describe('loadPolicy', () => {
     ['plain text', 'just some text'],
     ['a YAML list', '- iban\n- email\n'],
   ]
+
+  it.each(['schema_version: &a [*a]\n', 'never_send: &a [*a]\n', 'priority: &a {x: *a}\n', 'custom_detectors: &a {x: *a}\n'])(
+    'returns problems, never a crash, for a value that refers to itself: %s',
+    (text) => {
+      expect(loadPolicy(text).ok).toBe(false)
+    },
+  )
 
   it.each(unreadable)('returns a problem, never a crash, for %s', (_, text) => {
     const problems = problemsOf(text)
