@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "company": "Musterhandel GmbH (fictional)",
+  "period": { "from": "2026-11-01T00:00:00Z", "to": "2026-12-03T00:00:00Z" },
+  "events_examined": 7,
+  "unreadable_events": 0,
+  "findings": [
+    {
+      "rule": "approved_destinations",
+      "value": "[shop-ai.openai.azure.com]",
+      "priority": "high",
+      "seen": "1 request from staff-05 went to translate-free.example, which is not an approved destination",
+      "recommendation": "Block translate-free.example at the gateway, or add it to approved_destinations if the company approves it"
+    },
+    {
+      "rule": "never_send",
+      "value": "[iban]",
+      "priority": "high",
+      "seen": "2 requests from staff-03 and staff-07 contained an IBAN",
+      "recommendation": "Mask IBANs at the gateway before they reach the AI, or tell staff not to paste them"
+    },
+    {
+      "rule": "never_send",
+      "value": "[card_number]",
+      "priority": "high",
+      "seen": "1 request from staff-04 contained a card number",
+      "recommendation": "Mask card numbers at the gateway before they reach the AI, or tell staff not to paste them"
+    }
+  ],
+  "checks_that_could_not_run": []
+}

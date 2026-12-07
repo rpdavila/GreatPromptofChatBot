@@ -75,16 +75,28 @@ Every tracked file, and why it is there:
 │   ├── adr/                           - settled decisions, one file each; read one before changing what it governs
 │   ├── project-brief.md               - what this tool is for and what it deliberately does not do
 │   ├── formats.md                     - the events.jsonl line and the policy file, defined
+│   ├── contract.md                    - the shapes and the two endpoints the parts build against (Step 0)
 │   ├── DEPLOYMENT.md                  - for the agent: putting a project online, when the person wants it (any host)
 │   └── LAB.md                         - a worked example: one app built stage by stage, taken online with Vercel
-├── samples/                           - example gateway logs (one valid, one invalid) and two policy files
-├── src/                               - the application (today: a one-page placeholder to delete)
-│   ├── main.tsx
-│   ├── ui/App.tsx
+├── samples/                           - example gateway logs (one valid, one invalid), two policy files and three example reports
+├── src/                               - the application, one folder per part (docs/contract.md section 1)
+│   ├── shared/                        - the contract: the shapes every part builds against
+│   │   ├── event.ts                   - the event log line (docs/formats.md section 1)
+│   │   ├── policy.ts                  - the policy file (docs/formats.md section 2)
+│   │   ├── report.ts                  - Finding, CheckResult, Report, and the legal sentence, in one place
+│   │   └── api.ts                     - the chat and audit endpoints, and what an error looks like
+│   ├── gateway/stand-in.ts            - part B: answers from the example reports until the real gateway exists
+│   ├── auditor/                       - part C
+│   │   ├── event-reader.ts            - reads the event log and counts the lines it could not read
+│   │   └── policy-loader.ts           - reads the policy file and reports every problem at once
+│   ├── main.tsx                       - the template's placeholder page, to delete
+│   ├── ui/App.tsx                     - part A, the front end; still the placeholder
 │   └── styles.css
-├── tests/                             - one placeholder test per harness, named as something to delete
-│   ├── placeholder.test.ts            - unit (Vitest)
-│   ├── placeholder.browser.test.ts    - browser (Playwright)
+├── tests/
+│   ├── shared/contract.test.ts        - the example reports against the shapes, the policies and the event reader
+│   ├── auditor/                       - the event reader and the policy loader
+│   ├── placeholder.test.ts            - unit (Vitest), to delete
+│   ├── placeholder.browser.test.ts    - browser (Playwright), to delete
 │   └── hooks/                         - fixtures for the commit guard, the push hook, the verdict reader and the Codex reminder; keep them
 ├── index.html, vite.config.ts         - Vite app shell
 ├── tsconfig*.json, eslint.config.js   - TypeScript strict + ESLint, zero warnings allowed
@@ -182,11 +194,14 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
    `docs/DEPLOYMENT.md`: you choose the host, and a project people rely on gets
    a staging environment before production.
 
-`src/auditor/` holds the auditor's event reader and policy loader, tested in
-`tests/auditor/`. The rest of `src/` and the `placeholder*` files in `tests/`
-are still the template's placeholders, to be replaced by the auditor itself.
+`src/shared/` holds the contract every part builds against, described in
+`docs/contract.md`; `src/gateway/stand-in.ts` answers from the example reports
+so the front end can be built before the real gateway exists; `src/auditor/`
+holds the auditor's event reader and policy loader. `src/main.tsx`,
+`src/ui/App.tsx` and the `placeholder*` files in `tests/` are still the
+template's placeholders, to be replaced by the application itself.
 `tests/hooks/` is not a placeholder - it holds the real tests for the commit
-guard, the push hook, the verdict reader and the prose-only rule: 36 of the 93
+guard, the push hook, the verdict reader and the prose-only rule: 36 of the 119
 tests `npm test` runs. `docs/LAB.md` is a worked example that builds an app stage by
 stage and takes it online with GitHub and Vercel - a reference, not a plan for
 this project.
