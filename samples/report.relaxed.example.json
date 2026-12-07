@@ -25,13 +25,6 @@
       "priority": "high",
       "seen": "1 request from staff-04 contained a card number",
       "recommendation": "Mask card numbers at the gateway before they reach the AI, or tell staff not to paste them"
-    },
-    {
-      "rule": "max_log_retention_days",
-      "value": "365",
-      "priority": "low",
-      "seen": "The storage account deletes event blobs after 400 days",
-      "recommendation": "Set the storage account to delete event blobs after 365 days"
     }
   ],
   "checks_that_could_not_run": []

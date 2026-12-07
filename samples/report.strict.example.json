@@ -58,7 +58,7 @@
       "rule": "max_log_retention_days",
       "value": "90",
       "priority": "medium",
-      "seen": "The storage account deletes event blobs after 400 days",
+      "seen": "The storage account deletes event blobs after 180 days",
       "recommendation": "Set the storage account to delete event blobs after 90 days"
     }
   ],

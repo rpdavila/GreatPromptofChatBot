@@ -28,7 +28,7 @@ part's folder: that is what the `Gateway` type below is for.
 | `Event` | `src/shared/event.ts` | `samples/events.example.jsonl` |
 | `Policy` | `src/shared/policy.ts` | `samples/policy.strict.yaml`, `samples/policy.relaxed.yaml` |
 | `Finding`, `CheckResult`, `Report` | `src/shared/report.ts` | `samples/report.strict.example.json`, `samples/report.relaxed.example.json`, `samples/report.could-not-run.example.json` |
-| The endpoints | `src/shared/api.ts` | none; the stand-in answers with the files above |
+| The endpoints | `src/shared/api.ts` | none; the stand-in answers with the strict and relaxed files above |
 
 `Event` and `Policy` are transcriptions of `docs/formats.md`, not a redesign.
 If the two disagree, `docs/formats.md` and `samples/` win.
@@ -40,7 +40,14 @@ reader returns on the sample logs. The strict and relaxed files are the same
 events under the two policies, which is the demo
 `docs/project-brief.md` asks for: a different report with no code change.
 The third file is the degraded case the brief insists on: lines that could not
-be read, and checks that could not run.
+be read, and checks that could not run. The stand-in does not serve it, because
+there is no policy name for "the day the role assignment was wrong". The front
+end renders it from the file in its own tests, so the degraded display is built
+and seen before anything can produce it for real.
+
+`CheckResult` is what one of part C's checks returns before the report is
+assembled from them. It does not appear in a `Report`: the report keeps the
+findings in one sorted list and the could-not-run reasons in another.
 
 ## 3. The two endpoints
 
@@ -92,8 +99,9 @@ ADR-0002 named four things Step 0 decides. Here they are, with the reason.
 
 **1. The shape of `Finding`.** `rule`, `value`, `priority`, `seen`,
 `recommendation`, which is line for line the finding in
-`docs/project-brief.md`. `value` is the policy's own value rendered as the
-policy wrote it, so the company recognises the rule it wrote
+`docs/project-brief.md`. `value` is the policy's own value for that field, a
+list written as its entries in brackets and comma-separated whichever YAML
+style the file used, so the company recognises the rule it wrote
 (`docs/formats.md` section 2, last note). `never_send` fails one category at a
 time, so its findings quote the one category at fault; the other rules quote
 the whole value, because there the whole value is the rule.

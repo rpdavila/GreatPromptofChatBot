@@ -9,9 +9,10 @@ export const LEGAL_ASSESSMENT_NOTICE = 'Technical deviation confirmed. Legal ass
 // One deviation from one rule.
 //
 // `rule` and `value` are the company's own wording, taken from its policy file
-// (docs/formats.md section 2, last note), so it recognises the rule it wrote:
-// `value` is the policy's value for that field, rendered as the policy wrote
-// it. For never_send, which fails one category at a time, it is the single
+// (docs/formats.md section 2, last note), so it recognises the rule it wrote.
+// `value` is the policy's value for that field: a list as its entries in
+// brackets, comma-separated, whichever YAML style the file used, and a number
+// as itself. For never_send, which fails one category at a time, it is the one
 // category at fault ("[iban]"); for the other rules it is the whole value
 // ("[shop-ai.openai.azure.com]", "90"), because the rule is the whole value.
 export type Finding = {
@@ -26,7 +27,10 @@ export type Finding = {
 // (docs/project-brief.md).
 export type CouldNotRun = { rule: Rule; reason: string }
 
-// What one check returns.
+// What one of part C's checks returns, before the report is assembled from
+// them: its findings, or the reason it could not run. The report keeps the
+// findings in one sorted list and the reasons in another, so this shape is the
+// input to that and does not appear in a Report.
 export type CheckResult = { rule: Rule; ran: true; findings: Finding[] } | ({ ran: false } & CouldNotRun)
 
 // What the auditor produces and the front end displays.
