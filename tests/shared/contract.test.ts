@@ -5,7 +5,7 @@ import { loadPolicy } from '../../src/auditor/policy-loader'
 import { createStandInGateway } from '../../src/gateway/stand-in'
 import type { PolicyName } from '../../src/shared/api'
 import { PRIORITIES, RULES } from '../../src/shared/policy'
-import type { Policy, Rule } from '../../src/shared/policy'
+import type { DeploymentType, Policy, Rule } from '../../src/shared/policy'
 import type { Report } from '../../src/shared/report'
 
 function sample(name: string): string {
@@ -66,7 +66,16 @@ function wholeValue(rule: Exclude<Rule, 'never_send'>, from: Policy): string {
 const STRICT = policy('policy.strict.yaml')
 const RELAXED = policy('policy.relaxed.yaml')
 
+// The two Azure settings both example reports are taken from, fixed by
+// docs/adr/ADR-0004-azure-demo-decisions.md: one GlobalStandard deployment,
+// and event log blobs deleted after 180 days.
+const OBSERVED_DEPLOYMENT_TYPE: DeploymentType = 'global'
+const OBSERVED_RETENTION_DAYS = 180
+
 describe('the example reports', () => {
+  // A Report names no policy, so the third file is paired with the strict one
+  // by choice: it has no findings, and both sample policies carry the same
+  // company, so only its shape and its counts are really checked.
   const cases: [string, Policy][] = [
     ['report.strict.example.json', STRICT],
     ['report.relaxed.example.json', RELAXED],
@@ -133,10 +142,35 @@ describe('the two policies give different reports over the same events', () => {
     expect(relaxed.findings.length).toBeLessThan(strict.findings.length)
   })
 
-  it('reports the deployment type under the strict policy only', () => {
-    const rules = (report: Report): Rule[] => report.findings.map((finding) => finding.rule)
-    expect(rules(strict)).toContain('allowed_deployment_types')
-    expect(rules(relaxed)).not.toContain('allowed_deployment_types')
+  // The two rules the Azure settings decide, tied to the policy rather than
+  // restated from the files: a one-value policy edit, which is the only move
+  // the demo makes, has to fail here instead of quietly leaving an example
+  // report that says the opposite of what its policy now asks.
+  const reports = (): [string, Report][] => [
+    ['strict', strict],
+    ['relaxed', relaxed],
+  ]
+  const policies: Record<string, Policy> = { strict: STRICT, relaxed: RELAXED }
+  const reported = (report: Report, rule: Rule): boolean =>
+    report.findings.some((finding) => finding.rule === rule)
+
+  it.each(reports())('reports the %s deployment type exactly when the policy forbids it', (name, report) => {
+    expect(reported(report, 'allowed_deployment_types')).toBe(
+      !policies[name].allowed_deployment_types.includes(OBSERVED_DEPLOYMENT_TYPE),
+    )
+  })
+
+  it.each(reports())('reports the %s retention exactly when the policy allows less than is kept', (name, report) => {
+    expect(reported(report, 'max_log_retention_days')).toBe(
+      policies[name].max_log_retention_days < OBSERVED_RETENTION_DAYS,
+    )
+  })
+
+  it.each(reports())('takes %s from the same Azure settings', (_name, report) => {
+    for (const finding of report.findings) {
+      if (finding.rule === 'allowed_deployment_types') expect(finding.seen).toContain('GlobalStandard')
+      if (finding.rule === 'max_log_retention_days') expect(finding.seen).toContain(`${OBSERVED_RETENTION_DAYS} days`)
+    }
   })
 })
 

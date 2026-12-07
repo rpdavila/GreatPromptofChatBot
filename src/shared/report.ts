@@ -6,6 +6,14 @@ import type { Priority, Rule } from './policy'
 // a report imports it from here and never retypes it.
 export const LEGAL_ASSESSMENT_NOTICE = 'Technical deviation confirmed. Legal assessment required.'
 
+// The other sentence the brief requires, and the other reason to keep it here
+// rather than in the screen that shows it. docs/project-brief.md names staff
+// using their own AI account in a browser as traffic the gateway cannot see,
+// and says the report mentions it. Every report says it, findings or none: a
+// short report must not read as "nothing happened".
+export const UNSEEN_TRAFFIC_NOTICE =
+  'This report covers only requests that passed through the company gateway. Staff using a personal AI account in a browser are not visible to it.'
+
 // One deviation from one rule.
 //
 // `rule` and `value` are the company's own wording, taken from its policy file

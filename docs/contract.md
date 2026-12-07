@@ -42,8 +42,9 @@ events under the two policies, which is the demo
 The third file is the degraded case the brief insists on: lines that could not
 be read, and checks that could not run. The stand-in does not serve it, because
 there is no policy name for "the day the role assignment was wrong". The front
-end renders it from the file in its own tests, so the degraded display is built
-and seen before anything can produce it for real.
+end will render it from the file in its own tests, so the degraded display is
+built and seen before anything can produce it for real. The front end is still
+the template's placeholder today.
 
 `CheckResult` is what one of part C's checks returns before the report is
 assembled from them. It does not appear in a `Report`: the report keeps the
@@ -91,7 +92,9 @@ Both endpoints answer a failure with the same body, `ApiError`:
 
 `message` is read by a signed-in member of staff, so it says what to do. It
 never carries a stack trace, a URL with a key in it, or any part of a chat
-message.
+message. It may repeat a short value the caller sent, such as an unknown policy
+name, so whatever displays it escapes it: React does, a template that builds
+HTML by hand does not.
 
 ## 4. The four questions Step 0 owed
 
@@ -111,6 +114,12 @@ One exported constant, `LEGAL_ASSESSMENT_NOTICE` in `src/shared/report.ts`. A
 report does not carry the sentence in its JSON: that would put a copy in every
 report and every example file. Whatever displays a report with findings
 imports the constant and shows it once.
+
+The brief requires a second sentence the same way: it says staff using their
+own AI account in a browser cannot be seen, and that the report mentions it.
+That is `UNSEEN_TRAFFIC_NOTICE`, in the same file, shown on every report
+whether or not there are findings, because a short report must not read as
+"nothing happened".
 
 **3. How the chat request carries the staff ID.** It does not. App Service
 built-in authentication injects the signed-in identity as request headers, and
