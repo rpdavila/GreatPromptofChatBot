@@ -384,8 +384,7 @@ The branch is pushed and its preview works. Nothing MERGES until minds that did
 not write the change say SHIP - both of them.
 
 **Ask the agent:** "run /cross-review". It runs the passes from `AGENTS.md`
-section 3 on the committed branch - both of them here, because this change
-touches code; a prose-only diff would get the logic pass alone: the logic pass on the tool that did NOT write
+section 3 on the committed branch: the logic pass on the tool that did NOT write
 the change (Codex, when Claude wrote it), the security pass on Codex (on Claude
 when Codex wrote it) - a different model has different blind spots. Each pass
 follows its agent file (`.claude/agents/reviewer.md`,
@@ -393,7 +392,8 @@ follows its agent file (`.claude/agents/reviewer.md`,
 files in full, and returns its findings, worst first, each carrying the concrete
 sequence that triggers it, then SHIP or NO-SHIP. The script records both
 verdicts for that commit. With only one tool installed, both passes run on it
-and the record says so.
+and the record says so. Both passes run here because this stage changes code; a
+diff touching only prose would get the logic pass alone (`AGENTS.md` section 3).
 
 The script runs the branch's own `npm run verify` on your machine, so use it
 only on your own work or your agents'. A branch from somebody you do not trust,
