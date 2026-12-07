@@ -31,8 +31,9 @@ const PRIORITIES = ['high', 'medium', 'low']
 const FIELDS = ['schema_version', 'company', ...RULES, 'custom_detectors', 'priority']
 const MAX_PATTERN_LENGTH = 200
 
-// The shape of the event's destination field: dot-separated labels, so a
-// scheme, path, port or space cannot be mistaken for an approved host.
+// A bare host name, as the event's destination names a host (docs/formats.md
+// section 1): dot-separated labels, so a scheme, path, port or space cannot be
+// mistaken for an approved host.
 const BARE_HOST = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$/
 
 // Reads a policy file. Any problem means no Policy: an audit must not run on
@@ -44,7 +45,7 @@ export function loadPolicy(text: string): LoadPolicyResult {
     parsed = parse(text)
   } catch (error) {
     // The parser throws for a duplicate key, several documents, a syntax
-    // error and an alias bomb, each a different error type.
+    // error and an alias bomb; the last is not a YAMLParseError.
     const reason = error instanceof Error ? error.message.split('\n')[0] : String(error)
     return { ok: false, problems: [`file: not readable as YAML: ${reason}`] }
   }
