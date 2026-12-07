@@ -90,8 +90,8 @@ regression test wherever a test can reach the bug (when none can, it says so).
   installed. Both are enabled by `npm ci` in a git checkout (not in a copy
   downloaded as a ZIP), and `--no-verify` on a commit or a push
   skips them - a decision, never a habit.
-- Before a change merges, it gets **TWO review passes** - one, when the diff is
-  prose only - each by a mind that did not write it. An author checks whether the
+- Before a change merges, it gets **TWO review passes**, or one when the diff is
+  prose only, each by a mind that did not write it. An author checks whether the
   code does what they intended; a reviewer checks whether the intention was right. One mind does not ask
   both questions at once.
   1. **Logic pass** - does it do the right thing, and what did the author not think
@@ -101,9 +101,12 @@ regression test wherever a test can reach the bug (when none can, it says so).
      endpoint a stranger could abuse.
 
   **A diff that touches prose only gets the logic pass alone**: `WORK_LOG.md`,
-  `README.md`, `docs/` or `rules/`, and nothing else. Nothing in those files is
-  executed or trusted by anything, so the security pass has nothing of its own
-  to look for. A secret pasted into prose is still caught, by
+  `README.md`, and `.md` files under `docs/` or `rules/`, and nothing else. Those
+  files add no code path and no configuration, so the security pass has nothing
+  of its own to look for. They ARE read and obeyed - `rules/` and `docs/adr/`
+  most of all - which is why the logic pass is never waived, and why the match is
+  on `.md` and not on the folder: `docs/setup.ps1` is a code path sitting in a
+  prose folder. A secret pasted into prose is still caught, by
   `.githooks/pre-commit` and the CI `secrets` job, which read every file
   whatever its type. `scripts/prose-only.sh` is the ONE place that decides this;
   `AGENTS.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/` and `samples/`

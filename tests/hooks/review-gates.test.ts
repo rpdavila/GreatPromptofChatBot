@@ -80,6 +80,7 @@ describe('scripts/prose-only.sh', SPAWN_TIMEOUT, () => {
   git('config', 'user.name', 'test')
   git('commit', '--quiet', '--allow-empty', '-m', 'root')
   const base = git('rev-parse', 'HEAD')
+  const chr10 = String.fromCharCode(10)
 
   // Commits one file per path and returns the new sha. Every case branches off
   // `base`, so the diff under test is exactly the files named here.
@@ -116,6 +117,31 @@ describe('scripts/prose-only.sh', SPAWN_TIMEOUT, () => {
     ]) {
       expect(proseOnly(commit([path]))).toBe(false)
     }
+  })
+
+  // The waiver is about prose, not about a location. A shell `case` glob `*`
+  // matches `/`, so `docs/*` would have waived every file type under docs/.
+  it('does not waive a code or config file that sits in a prose folder', () => {
+    for (const path of ['docs/lab-setup.ps1', 'docs/ci-extra.yml', 'rules/check.sh']) {
+      expect(proseOnly(commit([path]))).toBe(false)
+    }
+  })
+
+  // `git diff --name-only` prints ONLY a rename's destination, so without
+  // --no-renames this diff would look like one prose file while it deletes a
+  // script. Verified on git 2.55.
+  it('does not waive a script renamed into a prose folder as Markdown', () => {
+    git('checkout', '--quiet', base)
+    mkdirSync(join(dir, 'docs'), { recursive: true })
+    writeFileSync(join(dir, 'tool.sh'), 'echo hi' + chr10)
+    git('add', '--all')
+    git('commit', '--quiet', '-m', 'add tool')
+    const withTool = git('rev-parse', 'HEAD')
+    git('mv', 'tool.sh', 'docs/tool.md')
+    git('commit', '--quiet', '-m', 'rename tool into docs')
+    const renamed = git('rev-parse', 'HEAD')
+
+    expect(spawnSync(SH, [PROSE_ONLY, withTool, renamed], { cwd: dir, env: ENV }).status).toBe(1)
   })
 
   it('does not waive it when one code file rides along with the prose', () => {

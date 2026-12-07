@@ -5,8 +5,8 @@
 #
 # Prints one line and exits 0 when every pass owed for exactly that commit said
 # SHIP. A prose-only diff owes no security pass and records SKIPPED for it
-# (scripts/prose-only.sh); any other value than SHIP or SKIPPED is a failure.
-# otherwise prints what is missing and exits 1. The pre-push hook only WARNS on
+# (scripts/prose-only.sh); any other value than SHIP or SKIPPED is a failure,
+# and then it prints what is missing and exits 1. The pre-push hook only WARNS on
 # exit 1 - pushing unreviewed work to a branch is allowed and sometimes right (a
 # draft, an urgent fix); merging it is the decision this check informs.
 set -u
