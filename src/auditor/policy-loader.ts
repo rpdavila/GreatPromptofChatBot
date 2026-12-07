@@ -132,7 +132,8 @@ function checkCustomDetectors(value: unknown, problems: string[]): string[] {
       if (Array.isArray(detector.keywords) && detector.keywords.length === 0) {
         problems.push(`${where}.keywords: must not be empty`)
       }
-      // A blank keyword would match every message once the gateway searches for it.
+      // Refused at the part C owner's request: under substring matching "" would
+      // match every message, and whitespace-only keywords are refused with it.
       if (keywords.some((keyword) => keyword.trim() === '')) {
         problems.push(`${where}.keywords: must not contain an empty or whitespace-only keyword`)
       }
