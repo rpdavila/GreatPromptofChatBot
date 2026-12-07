@@ -22,11 +22,12 @@ export type Finding = {
   recommendation: string
 }
 
-// What one check returns. A check that could not run says so with a reason and
-// is never silently skipped (docs/project-brief.md).
-export type CheckResult =
-  | { rule: Rule; ran: true; findings: Finding[] }
-  | { rule: Rule; ran: false; reason: string }
+// A check that could not run, and why. Never silently skipped
+// (docs/project-brief.md).
+export type CouldNotRun = { rule: Rule; reason: string }
+
+// What one check returns.
+export type CheckResult = { rule: Rule; ran: true; findings: Finding[] } | ({ ran: false } & CouldNotRun)
 
 // What the auditor produces and the front end displays.
 //
@@ -40,5 +41,5 @@ export type Report = {
   events_examined: number
   unreadable_events: number
   findings: Finding[]
-  checks_that_could_not_run: { rule: Rule; reason: string }[]
+  checks_that_could_not_run: CouldNotRun[]
 }

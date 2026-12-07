@@ -1,13 +1,16 @@
 import { parse } from 'yaml'
+import { DEPLOYMENT_TYPES, PRIORITIES, RULES } from '../shared/policy'
 import type { Policy } from '../shared/policy'
 
 export type LoadPolicyResult = { ok: true; policy: Policy } | { ok: false; problems: string[] }
 
 const BUILT_IN_CATEGORIES = ['iban', 'card_number', 'email']
-const DEPLOYMENT_TYPES = ['global', 'data_zone_eu', 'regional']
-const RULES = ['approved_destinations', 'allowed_deployment_types', 'never_send', 'max_log_retention_days']
-const PRIORITIES = ['high', 'medium', 'low']
-const FIELDS = ['schema_version', 'company', ...RULES, 'custom_detectors', 'priority']
+// The contract's lists, read as plain text: what arrives here is whatever the
+// file held, not yet one of these values.
+const DEPLOYMENT_TYPE_NAMES: readonly string[] = DEPLOYMENT_TYPES
+const RULE_NAMES: readonly string[] = RULES
+const PRIORITY_NAMES: readonly string[] = PRIORITIES
+const FIELDS = ['schema_version', 'company', ...RULE_NAMES, 'custom_detectors', 'priority']
 const MAX_PATTERN_LENGTH = 200
 
 // A bare host name, as the event's destination names a host (docs/formats.md
@@ -60,8 +63,8 @@ export function loadPolicy(text: string): LoadPolicyResult {
   }
 
   for (const type of stringList(field('allowed_deployment_types'), 'allowed_deployment_types', problems)) {
-    if (!DEPLOYMENT_TYPES.includes(type)) {
-      problems.push(`allowed_deployment_types: "${type}" is not ${DEPLOYMENT_TYPES.join(', ')}`)
+    if (!DEPLOYMENT_TYPE_NAMES.includes(type)) {
+      problems.push(`allowed_deployment_types: "${type}" is not ${DEPLOYMENT_TYPE_NAMES.join(', ')}`)
     }
   }
 
@@ -144,12 +147,12 @@ function checkPriority(value: unknown, problems: string[]): void {
     return
   }
   for (const [rule, priority] of Object.entries(value)) {
-    if (!RULES.includes(rule)) problems.push(`priority: "${rule}" is not ${RULES.join(', ')}`)
-    else if (typeof priority !== 'string' || !PRIORITIES.includes(priority)) {
+    if (!RULE_NAMES.includes(rule)) problems.push(`priority: "${rule}" is not ${RULE_NAMES.join(', ')}`)
+    else if (typeof priority !== 'string' || !PRIORITY_NAMES.includes(priority)) {
       problems.push(`priority.${rule}: must be high, medium or low`)
     }
   }
-  for (const rule of RULES) {
+  for (const rule of RULE_NAMES) {
     if (!Object.hasOwn(value, rule)) problems.push(`priority: no priority for ${rule}`)
   }
 }

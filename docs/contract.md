@@ -12,7 +12,7 @@ One folder per part, plus one for the shapes they share.
 
 | Folder | Part | Holds |
 |---|---|---|
-| `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`. Types only, plus one constant. |
+| `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`. The shapes, the lists their types are read off, and one constant. |
 | `src/ui/` | A, front end | The chat tab, the auditor tab with the policy picker, the report display. |
 | `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `stand-in.ts`. |
 | `src/auditor/` | C | Policy loader, event reader, the four checks, building the report. |
@@ -118,6 +118,15 @@ removes it rather than guarding against it.
 or user principal name, and the event log's `user` field is a staff ID such as
 `staff-03` (`docs/formats.md` section 1). Mapping the principal ID to a staff
 ID is part B's work.
+
+**The condition this rests on.** The header is trustworthy only while the
+gateway is reached through App Service with built-in authentication on.
+Running the same gateway anywhere a request can arrive directly, such as a
+local development server or a container, makes that header free text, and then
+every event in the log carries whatever staff ID the sender typed. The event
+log is the evidence the audit rests on, so part B treats an absent header as a
+refusal, never as an anonymous user, and the demo is never shown from a host
+that is reachable past App Service.
 
 **4. Whether to include stand-in endpoints.** Yes:
 `src/gateway/stand-in.ts` implements `Gateway` and answers from the example

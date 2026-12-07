@@ -29,7 +29,16 @@ export function createStandInGateway(): Gateway {
 
     // The period is ignored: each example file is one fixed report over the
     // events in samples/events.example.jsonl.
+    //
+    // PolicyName is gone at run time, and REPORTS is a plain object, so a name
+    // this code did not choose reaches the index: "nope" answers undefined and
+    // "__proto__" answers Object.prototype, both dressed as a report. The
+    // contract already says an unknown policy is a bad_request
+    // (docs/contract.md section 3), so it says that here too.
     audit(request: AuditRequest): Promise<AuditResponse> {
+      if (!Object.hasOwn(REPORTS, request.policy)) {
+        return Promise.resolve({ ok: false, code: 'bad_request', message: `There is no policy called ${request.policy}.` })
+      }
       return Promise.resolve({ ok: true, report: REPORTS[request.policy] })
     },
   }

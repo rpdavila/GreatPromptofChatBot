@@ -3,21 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { readEvents } from '../../src/auditor/event-reader'
 import { loadPolicy } from '../../src/auditor/policy-loader'
 import { createStandInGateway } from '../../src/gateway/stand-in'
-import type { Policy, Priority, Rule } from '../../src/shared/policy'
-import type { Finding, Report } from '../../src/shared/report'
+import type { PolicyName } from '../../src/shared/api'
+import { PRIORITIES, RULES } from '../../src/shared/policy'
+import type { Policy, Rule } from '../../src/shared/policy'
+import type { Report } from '../../src/shared/report'
 
 function sample(name: string): string {
   return readFileSync(new URL(`../../samples/${name}`, import.meta.url), 'utf8')
 }
-
-const RULES: Rule[] = ['approved_destinations', 'allowed_deployment_types', 'never_send', 'max_log_retention_days']
-const PRIORITIES: Priority[] = ['high', 'medium', 'low']
 
 // Checks an example file against the Report type field by field. The stand-in
 // casts the same two files to Report; this is what holds that cast.
 function readReport(name: string): Report {
   const value: unknown = JSON.parse(sample(name))
   expect(value).toBeTypeOf('object')
+  expect(value).not.toBeNull()
   const report = value as Report
   expect(report.schema_version).toBe(1)
   expect(report.company).toBeTypeOf('string')
@@ -49,16 +49,15 @@ function policy(name: string): Policy {
 }
 
 // The policy value a finding must quote, rendered as the policy wrote it
-// (src/shared/report.ts). never_send fails one category at a time, so its
-// finding quotes that one category.
-function expectedValue(finding: Finding, from: Policy): string {
-  switch (finding.rule) {
+// (src/shared/report.ts). never_send is not here: it fails one category at a
+// time, so its findings quote one entry of the list rather than the whole
+// value, and the caller checks that instead.
+function wholeValue(rule: Exclude<Rule, 'never_send'>, from: Policy): string {
+  switch (rule) {
     case 'approved_destinations':
       return `[${from.approved_destinations.join(', ')}]`
     case 'allowed_deployment_types':
       return `[${from.allowed_deployment_types.join(', ')}]`
-    case 'never_send':
-      return finding.value
     case 'max_log_retention_days':
       return String(from.max_log_retention_days)
   }
@@ -83,9 +82,10 @@ describe('the example reports', () => {
     expect(report.company).toBe(from.company)
     for (const finding of report.findings) {
       expect(finding.priority).toBe(from.priority[finding.rule])
-      expect(finding.value).toBe(expectedValue(finding, from))
       if (finding.rule === 'never_send') {
         expect(from.never_send.map((category) => `[${category}]`)).toContain(finding.value)
+      } else {
+        expect(finding.value).toBe(wholeValue(finding.rule, from))
       }
     }
   })
@@ -154,6 +154,19 @@ describe('the stand-in gateway', () => {
     const response = await gateway.chat({ message: 'Hello' })
     expect(response.ok).toBe(true)
     if (response.ok) expect(response.reply).not.toContain('Hello')
+  })
+
+  it('refuses a policy name it was not given, however the name is spelled', async () => {
+    const period = { from: '2026-11-01T00:00:00Z', to: '2026-12-03T00:00:00Z' }
+    // Cast: part B will serve this across a wire, where the name is whatever
+    // the caller sent. __proto__ is the spelling that answers an object.
+    for (const policy of ['nope', '__proto__', 'constructor'] as unknown as PolicyName[]) {
+      expect(await gateway.audit({ policy, ...period })).toStrictEqual({
+        ok: false,
+        code: 'bad_request',
+        message: `There is no policy called ${policy}.`,
+      })
+    }
   })
 
   it('refuses an empty message with the error shape', async () => {
