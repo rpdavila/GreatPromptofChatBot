@@ -19,8 +19,9 @@ One fact changed the shape of the answer. Microsoft's model lifecycle policy
 defines the **Deprecated** stage as: "No longer available to new customers - new
 customers can't create deployments or access the model", decided per subscription
 by whether that subscription has ever deployed the version. The retirement
-schedule lists `gpt-4o-mini` (2024-07-18), `gpt-4.1-mini` and `gpt-4.1-nano`
-(2025-04-14) as Deprecated, and `o3-mini` and `o4-mini` as retired on 2026-11-19.
+schedule lists `gpt-4o-mini` version 2024-07-18, and `gpt-4.1-mini` and
+`gpt-4.1-nano` version 2025-04-14, as Deprecated, and `o3-mini` and `o4-mini` as
+retired on 2026-11-19. Those are version numbers, not retirement dates.
 So the cheapest and most obvious small models are not available to a subscription
 that has not used them before. Cost did not decide this; lifecycle did.
 
@@ -173,8 +174,10 @@ The detectors and the whole auditor need no model and no stand-in at all.
 - **Sweden Central, West Europe, France Central.** All EU member nations that
   support this model both ways, all acceptable. Germany West Central was chosen
   because Musterhandel GmbH is German. Norway East and Switzerland North support
-  the model but are **not** EU member nations, so a DataZone deployment there
-  would make `data_zone_eu` false.
+  the model and are inside Microsoft's EU Data Zone, but they are not EU member
+  nations, so under the company's stricter reading of its own `data_zone_eu`
+  label a DataZone deployment there would be a deviation. Avoided, so that the
+  demo never has to argue the point from the stage.
 - **`gpt-5.4-nano`**, the cheapest GA option, rejected: its Data Zone Standard
   availability in the EU is North Europe only, which would have dictated the region.
 - **`gpt-5-nano`**, also cheap and available both ways in seven EU regions,
@@ -203,8 +206,12 @@ The detectors and the whole auditor need no model and no stand-in at all.
   writing them now would be inventing a procedure. That is the first deliverable
   of the Azure setup work, not of this ADR.
 - **`.env.example` is still missing**, though `docs/project-brief.md` and ADR-0002
-  both promise it. It now has at least two known entries, one client ID per
-  identity. It belongs with the first code that reads an environment variable.
+  both promise it. It now has three known entries: `GATEWAY_CLIENT_ID`,
+  `AUDITOR_CLIENT_ID`, and the key naming the deployment the gateway sends to,
+  which part D reads to know what to check. That third one is a seam between two
+  parts, so its name is agreed with Step 0's contract rather than invented by
+  whoever writes the file. It all belongs with the first code that reads an
+  environment variable.
 - **The Azure OpenAI resource must be named `shop-ai`.** Both sample policies
   approve exactly one destination, `shop-ai.openai.azure.com`. A resource
   created under any other name makes every report under both policies carry a
@@ -234,9 +241,24 @@ what Azure returns. Against `Microsoft.CognitiveServices/accounts/deployments`:
 | `data_zone_eu` | `sku.name` = `DataZoneStandard` **and** the account's location is an EU member nation |
 | `regional` | `sku.name` = `Standard` |
 
-`data_zone_eu` is two fields, not one. Microsoft's rule is that a DataZone
-deployment processes within the EU only when the resource sits in an EU member
-nation; the same SKU in a non-EU region means a different data zone.
+`data_zone_eu` is two fields, not one, and the second one is **the company's
+rule, not Microsoft's.** Microsoft's deployment-types article says the EU Data
+Zone "follows the Azure EU Data Boundary, which can include European Free Trade
+Association (EFTA) countries and regions such as Norway and Switzerland in
+addition to EU member states", and that it "can add regions to either data zone
+without prior notice". So a `DataZoneStandard` deployment in Norway East is
+inside Microsoft's EU data zone.
+
+`docs/formats.md` line 65 calls these "our own labels", and Musterhandel's label
+is read deliberately more strictly: `data_zone_eu` is true only when the account
+sits in an EU member nation. A company may want processing confined to the
+member states whose law it is audited against, and the report says "Technical
+deviation confirmed. Legal assessment required.", which is the right thing to
+say about a deployment that is inside Microsoft's boundary and outside the
+company's. Whoever builds part D implements the strict reading and writes this
+reason next to it, because the obvious simplification - trust `sku.name` alone -
+silently changes the rule. A company that wants Microsoft's broader boundary
+changes its own policy file, not the code.
 
 `max_log_retention_days` is read from the storage account's management policy:
 `rules[].definition.actions.baseBlob.delete.daysAfterModificationGreaterThan`.
@@ -260,11 +282,14 @@ identities), the blob authorization article (the three Storage Blob Data roles a
 which roles grant `listKeys`), App Service authentication, and App Service
 deployment slots (the swap-with-preview limitation).
 
-Re-read on 2026-12-07 after the first review pass refused this ADR: the
+Re-read on 2026-12-07 after the review passes refused this ADR twice: the
 retirement schedule (`gpt-5.4-mini` and `gpt-5.4-nano` both 2027-09-21,
-`gpt-5.6-terra` 2028-01-11) and the region availability tables for Global
-Standard, Data Zone Standard and Standard/Regional in Europe. The lifecycle
-claim above was wrong and is corrected; the availability claim the whole
+`gpt-5.6-terra` 2028-01-11), the region availability tables for Global Standard,
+Data Zone Standard and Standard/Regional in Europe, and the deployment-types
+article's Data Zone section in full. Two claims were wrong and are corrected:
+the lifecycle superlative, and the data-zone rule, which this ADR attributed to
+Microsoft while Microsoft's page says the EU Data Zone follows the Azure EU Data
+Boundary and can include EFTA countries. The availability claim the whole
 decision rests on was right.
 
 **Not verified, deliberately or otherwise:**
