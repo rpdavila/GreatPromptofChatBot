@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: The first of TWO review passes every change gets before merge - this one attacks the logic; security-reviewer runs the second, security-only pass. Use after the work is committed on a branch and before the pull request is merged - never on your own uncommitted work.
+description: The first of the review passes every change gets before merge, and the only one a prose-only diff gets - this one attacks the logic; security-reviewer runs the second, security-only pass. Use after the work is committed on a branch and before the pull request is merged - never on your own uncommitted work.
 tools:
   - Read
   - Glob

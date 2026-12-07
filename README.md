@@ -50,7 +50,7 @@ Every tracked file, and why it is there:
 │       ├── onboarding/SKILL.md        - /onboarding: a guided first session for somebody new here
 │       ├── start/SKILL.md             - /start: load context before acting
 │       ├── grill-me/SKILL.md          - /grill-me: the agent interviews you before building
-│       ├── cross-review/SKILL.md      - /cross-review: the two review passes on the committed branch
+│       ├── cross-review/SKILL.md      - /cross-review: the review passes on the committed branch
 │       ├── save/SKILL.md              - /save: write down what happened for the next session
 │       ├── grill-with-docs/, grilling/ - interview that also records decisions and terms
 │       ├── codebase-design/           - vocabulary for designing deep modules

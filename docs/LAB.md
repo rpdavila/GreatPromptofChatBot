@@ -420,7 +420,7 @@ take stock:
 - The **review passes** (stage 5) were minds reading the change - and they ran
   on your machine. They are deliberately NOT in CI: there they would need model
   API keys, so this repository keeps review local, and the push-time hook only
-  warns when the pushed commit has no two-SHIP record.
+  warns when the pushed commit is missing a review it owes.
 - The **CI check** is a robot: the same `npm run verify`, run by GitHub on every
   pull request - it re-ran on every push. It cannot judge intent, and it cannot
   be forgotten either.
