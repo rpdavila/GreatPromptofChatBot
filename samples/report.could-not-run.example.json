@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "company": "Musterhandel GmbH (fictional)",
+  "period": { "from": "2026-12-01T00:00:00Z", "to": "2026-12-02T00:00:00Z" },
+  "events_examined": 1,
+  "unreadable_events": 2,
+  "findings": [],
+  "checks_that_could_not_run": [
+    {
+      "rule": "allowed_deployment_types",
+      "reason": "The Azure OpenAI deployment settings could not be read: the auditor identity has no Reader role on the Azure OpenAI resource (403)"
+    },
+    {
+      "rule": "max_log_retention_days",
+      "reason": "The storage account's management policy could not be read: the auditor identity has no Reader role on the storage account (403)"
+    }
+  ]
+}

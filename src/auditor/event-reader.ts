@@ -1,14 +1,4 @@
-// Transcribed from docs/formats.md section 1, version 1. Local to part C until
-// Step 0 (ADR-0002) merges the shared Event type; replace this one with it then.
-export type Event = {
-  schema_version: 1
-  request_id: string
-  time: string
-  user: string
-  destination: string
-  categories: string[]
-  counts: Record<string, number>
-}
+import type { Event } from '../shared/event'
 
 export type UnreadableReason =
   | 'broken_json'
