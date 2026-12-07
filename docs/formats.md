@@ -62,7 +62,20 @@ Notes:
 
 - Built-in detectors (`iban`, `card_number`, `email`) need no entry. IBANs are checked with the mod-97 checksum and card numbers with the Luhn check.
 - A category can be detected and recorded without being in `never_send`. It then appears in events but is not reported as a deviation.
-- The deployment type names above are our own labels. Whoever builds the Azure settings reader must map them to the values Azure actually returns. This mapping is not verified yet.
+- The deployment type names above are our own labels. They map to what Azure
+  returns on `Microsoft.CognitiveServices/accounts/deployments` like this,
+  verified against Microsoft's documentation on 2026-12-07
+  (`docs/adr/ADR-0004-azure-demo-decisions.md`):
+
+  | Our label | Azure |
+  | --- | --- |
+  | `global` | `sku.name` is `GlobalStandard` |
+  | `data_zone_eu` | `sku.name` is `DataZoneStandard` **and** the account's location is an EU member nation |
+  | `regional` | `sku.name` is `Standard` |
+
+  `data_zone_eu` is two fields, not one: a data zone deployment processes within
+  the EU only when the resource sits in an EU member nation, so the same
+  `sku.name` in Norway or Switzerland means a different data zone.
 - Every finding in the report names its rule using the exact field and value from this file, so the company recognises its own wording.
 
 ## 3. Changing the formats
