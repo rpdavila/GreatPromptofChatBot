@@ -126,8 +126,15 @@ function checkCustomDetectors(value: unknown, problems: string[]): string[] {
     const hasKeywords = Object.hasOwn(detector, 'keywords')
     if (hasPattern === hasKeywords) problems.push(`${where}: must have exactly one of pattern or keywords`)
     if (hasPattern) checkPattern(detector.pattern, `${where}.pattern`, problems)
-    if (hasKeywords && stringList(detector.keywords, `${where}.keywords`, problems).length === 0) {
-      if (Array.isArray(detector.keywords)) problems.push(`${where}.keywords: must not be empty`)
+    if (hasKeywords) {
+      const keywords = stringList(detector.keywords, `${where}.keywords`, problems)
+      if (Array.isArray(detector.keywords) && detector.keywords.length === 0) {
+        problems.push(`${where}.keywords: must not be empty`)
+      }
+      // A blank keyword would match every message once the gateway searches for it.
+      if (keywords.some((keyword) => keyword.trim() === '')) {
+        problems.push(`${where}.keywords: must not contain an empty or whitespace-only keyword`)
+      }
     }
   }
   return Object.keys(value)
