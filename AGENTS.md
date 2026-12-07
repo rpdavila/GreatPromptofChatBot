@@ -90,9 +90,9 @@ regression test wherever a test can reach the bug (when none can, it says so).
   installed. Both are enabled by `npm ci` in a git checkout (not in a copy
   downloaded as a ZIP), and `--no-verify` on a commit or a push
   skips them - a decision, never a habit.
-- Before a change merges, it gets **TWO review passes**, each
-  by a mind that did not write it. An author checks whether the code does what they
-  intended; a reviewer checks whether the intention was right. One mind does not ask
+- Before a change merges, it gets **TWO review passes** - one, when the diff is
+  prose only - each by a mind that did not write it. An author checks whether the
+  code does what they intended; a reviewer checks whether the intention was right. One mind does not ask
   both questions at once.
   1. **Logic pass** - does it do the right thing, and what did the author not think
      to check.
@@ -100,25 +100,38 @@ regression test wherever a test can reach the bug (when none can, it says so).
      a secret in code or config, data sent where the user did not ask, a public
      endpoint a stranger could abuse.
 
-  Run both with `/cross-review` (`scripts/review.sh`). It runs the logic pass on the
+  **A diff that touches prose only gets the logic pass alone**: `WORK_LOG.md`,
+  `README.md`, `docs/` or `rules/`, and nothing else. Nothing in those files is
+  executed or trusted by anything, so the security pass has nothing of its own
+  to look for. A secret pasted into prose is still caught, by
+  `.githooks/pre-commit` and the CI `secrets` job, which read every file
+  whatever its type. `scripts/prose-only.sh` is the ONE place that decides this;
+  `AGENTS.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/` and `samples/`
+  are deliberately not prose, because something executes or obeys them however
+  much they read like text. The logic pass never gets waived: prose makes
+  claims, and a false claim is what that pass is for. Recorded as
+  `security_verdict: SKIPPED`. Decided in `docs/adr/ADR-0003-*.md`.
+
+  Run them with `/cross-review` (`scripts/review.sh`). It runs the logic pass on the
   tool that did NOT write the change (Codex for Claude-written work, Claude for
   Codex-written work) and the security pass on Codex (on Claude when Codex wrote
   the change), each following its agent
-  file in `.claude/agents/`, on the exact commit, and records both verdicts for
+  file in `.claude/agents/`, on the exact commit, and records every verdict for
   that commit. A new commit needs a new review. Without a second tool both passes
   run on the one you have, and the record says so. It runs the branch's own
   `npm run verify` here, so use it on your own and your agents' work only, never
   on a branch from somebody you do not trust - which is never even checked out,
   because switching to a branch runs the git hooks it carries. What a finding
   is worth, and how to decline one: `rules/review-calibration.md`. Honesty about what holds
-  this: `.githooks/pre-push` WARNS when the pushed commit has no two-SHIP review;
-  it never refuses. Merging unreviewed work is a choice, not an accident.
+  this: `.githooks/pre-push` WARNS when the pushed commit is missing a review it
+  owes; it never refuses. Merging unreviewed work is a choice, not an accident.
 - Two more agents are helpers, not gates: `.claude/agents/researcher.md` checks a
   fact against the live source before it gets written down, and
   `.claude/agents/ux-reviewer.md` walks a UI change as a person seeing the screen
   for the first time.
-- Merge after both SHIPs and the person's "go". Both verdict lines, and the
-  reason for every declined finding, go where the merge is recorded: the pull
+- Merge after every pass the change owes has said SHIP and the person has said
+  "go". Every verdict line, and the reason for every declined finding, go where
+  the merge is recorded: the pull
   request, or the merge commit message of a local project. Where the merge
   happens depends on what kind of project this is; read it from the repository,
   never ask them to clone or download anything again:

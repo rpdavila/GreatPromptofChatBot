@@ -7,7 +7,7 @@
 #    when that commit is the clean checkout (HEAD, nothing uncommitted or
 #    untracked). Otherwise the local tree is not that commit, so it prints
 #    NOT VERIFIED and lets the push through; CI checks it on GitHub.
-# 3. WARNS (never refuses) when that commit has no two-SHIP review from
+# 3. WARNS (never refuses) when that commit has no SHIP review from
 #    scripts/review.sh. Pushing a draft is fine; merging it unreviewed is the
 #    choice this warning makes visible.
 #
@@ -57,7 +57,7 @@ for sha in $pushed_shas; do
       echo "" >&2
       echo "  ################################################################" >&2
       echo "  #  UNREVIEWED: $report" >&2
-      echo "  #  Merging needs two SHIP passes. Run /cross-review before the merge." >&2
+      echo "  #  Merging needs every pass it owes to SHIP. Run /cross-review first." >&2
       echo "  ################################################################" >&2
       echo "" >&2
     fi

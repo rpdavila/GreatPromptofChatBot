@@ -1,6 +1,10 @@
 #!/bin/sh
-# The two review passes from AGENTS.md section 3, run by a mind that did not
-# write the change, on the exact commit you are about to push.
+# The review passes from AGENTS.md section 3, run by a mind that did not write
+# the change, on the exact commit you are about to push.
+#
+# A code change gets two passes, logic and security. A diff that touches prose
+# only gets the logic pass alone - scripts/prose-only.sh decides which, and it
+# is the only place that decides it.
 #
 #   scripts/review.sh <claude|codex|other> <base-ref> "<user outcome>"
 #
@@ -102,11 +106,17 @@ else
   [ "$author" = codex ] && logic_tool=claude
   has "$logic_tool" || logic_tool=$author
 fi
-# Security on Codex, unless Codex wrote the change and Claude is there to read it.
-security_tool=codex
-[ "$author" = codex ] && has claude && security_tool=claude
-has "$security_tool" || security_tool=$logic_tool
 has "$logic_tool" || { echo "BLOCKED: neither claude nor codex is installed." >&2; exit 1; }
+
+# Security on Codex, unless Codex wrote the change and Claude is there to read
+# it - and not at all when the diff is prose, where it has nothing to look for.
+if scripts/prose-only.sh "$base_sha" "$head_sha"; then
+  security_tool=none
+else
+  security_tool=codex
+  [ "$author" = codex ] && has claude && security_tool=claude
+  has "$security_tool" || security_tool=$logic_tool
+fi
 independence=independent
 { [ "$logic_tool" = "$author" ] || [ "$security_tool" = "$author" ]; } && independence=same-tool
 
@@ -116,11 +126,16 @@ security_prompt="Follow .claude/agents/security-reviewer.md. $scope The last lin
 
 run_pass "$logic_tool" "$evidence/logic.txt" "$logic_prompt" \
   || { echo "BLOCKED: the logic pass ($logic_tool) returned nothing within ${deadline}s. Check that the tool is logged in and its model is available (REVIEW_CODEX_MODEL / REVIEW_CLAUDE_MODEL)." >&2; exit 1; }
-run_pass "$security_tool" "$evidence/security.txt" "$security_prompt" \
-  || { echo "BLOCKED: the security pass ($security_tool) returned nothing within ${deadline}s. Check that the tool is logged in and its model is available." >&2; exit 1; }
-
 logic_verdict=$(scripts/read-review-verdict.sh "$evidence/logic.txt")
-security_verdict=$(scripts/read-review-verdict.sh "$evidence/security.txt")
+
+if [ "$security_tool" = none ]; then
+  security_verdict=SKIPPED
+  echo "prose-only diff: no security pass (scripts/prose-only.sh)." > "$evidence/security.txt"
+else
+  run_pass "$security_tool" "$evidence/security.txt" "$security_prompt" \
+    || { echo "BLOCKED: the security pass ($security_tool) returned nothing within ${deadline}s. Check that the tool is logged in and its model is available." >&2; exit 1; }
+  security_verdict=$(scripts/read-review-verdict.sh "$evidence/security.txt")
+fi
 
 jq -n --arg base "$base_sha" --arg head "$head_sha" --arg author "$author" \
   --arg logic_tool "$logic_tool" --arg security_tool "$security_tool" --arg independence "$independence" \
@@ -132,4 +147,5 @@ jq -n --arg base "$base_sha" --arg head "$head_sha" --arg author "$author" \
 
 echo "logic ($logic_tool): $logic_verdict   security ($security_tool): $security_verdict   [$independence]"
 echo "evidence: $evidence"
-[ "$logic_verdict" = SHIP ] && [ "$security_verdict" = SHIP ] || exit 1
+[ "$logic_verdict" = SHIP ] || exit 1
+[ "$security_verdict" = SHIP ] || [ "$security_verdict" = SKIPPED ] || exit 1

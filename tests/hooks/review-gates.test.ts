@@ -1,12 +1,17 @@
-// Fixtures for the review verdict reader and the pre-push refusal of main.
+// Fixtures for the review verdict reader, the prose-only rule and the pre-push
+// refusal of main.
 //
 // The verdict reader decides whether a review said SHIP. A loose reading turns
 // a NO-SHIP into a pass, so each way a transcript can mislead is pinned here.
+//
+// prose-only.sh decides whether a diff owes a security pass. Reading one code
+// file as prose waives the pass that was supposed to read it, so the boundary
+// is pinned too - in both directions.
 
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { afterAll, describe, expect, it } from 'vitest'
 
@@ -14,6 +19,7 @@ import { posixShell } from './posix-shell.ts'
 
 const READER = join(process.cwd(), 'scripts/read-review-verdict.sh')
 const PRE_PUSH = join(process.cwd(), '.githooks/pre-push')
+const PROSE_ONLY = join(process.cwd(), 'scripts/prose-only.sh')
 const SH = posixShell('sh')
 const temps: string[] = []
 
@@ -54,7 +60,7 @@ describe('read-review-verdict.sh', SPAWN_TIMEOUT, () => {
   })
 })
 
-// Git exports GIT_DIR into hooks; the throwaway repository below must never be
+// Git exports GIT_DIR into hooks; the throwaway repositories below must never be
 // confused with the real one.
 const ENV: NodeJS.ProcessEnv = { ...process.env }
 for (const name of Object.keys(ENV)) {
@@ -62,6 +68,64 @@ for (const name of Object.keys(ENV)) {
 }
 ENV.GIT_CONFIG_GLOBAL = '/dev/null'
 ENV.GIT_CONFIG_NOSYSTEM = '1'
+
+describe('scripts/prose-only.sh', SPAWN_TIMEOUT, () => {
+  // One throwaway repository, one commit per case, all measured from the root.
+  const dir = mkdtempSync(join(tmpdir(), 'prose-only-'))
+  temps.push(dir)
+  const git = (...args: string[]) =>
+    execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', env: ENV }).trim()
+  git('init', '--quiet', '--initial-branch', 'feature')
+  git('config', 'user.email', 'test@example.com')
+  git('config', 'user.name', 'test')
+  git('commit', '--quiet', '--allow-empty', '-m', 'root')
+  const base = git('rev-parse', 'HEAD')
+
+  // Commits one file per path and returns the new sha. Every case branches off
+  // `base`, so the diff under test is exactly the files named here.
+  function commit(paths: string[]): string {
+    git('checkout', '--quiet', base)
+    for (const path of paths) {
+      mkdirSync(dirname(join(dir, path)), { recursive: true })
+      writeFileSync(join(dir, path), 'content\n')
+    }
+    git('add', '--all')
+    git('commit', '--quiet', '-m', paths.join(' '))
+    return git('rev-parse', 'HEAD')
+  }
+
+  function proseOnly(head: string): boolean {
+    return spawnSync(SH, [PROSE_ONLY, base, head], { cwd: dir, env: ENV }).status === 0
+  }
+
+  it('waives the security pass for prose', () => {
+    expect(proseOnly(commit(['WORK_LOG.md']))).toBe(true)
+    expect(proseOnly(commit(['README.md', 'docs/adr/ADR-0003.md', 'rules/secrets.md']))).toBe(true)
+  })
+
+  it('does not waive it for code, config or the files an agent obeys', () => {
+    for (const path of [
+      'src/main.tsx',
+      'scripts/review.sh',
+      '.githooks/pre-push',
+      '.github/workflows/ci.yml',
+      'AGENTS.md',
+      '.claude/agents/reviewer.md',
+      'samples/events.jsonl',
+      'package.json',
+    ]) {
+      expect(proseOnly(commit([path]))).toBe(false)
+    }
+  })
+
+  it('does not waive it when one code file rides along with the prose', () => {
+    expect(proseOnly(commit(['README.md', 'docs/formats.md', 'src/main.tsx']))).toBe(false)
+  })
+
+  it('waives nothing when there is no diff at all', () => {
+    expect(proseOnly(base)).toBe(false)
+  })
+})
 
 describe('.githooks/pre-push', SPAWN_TIMEOUT, () => {
   it('does not vouch for a commit while an untracked file sits beside it', () => {

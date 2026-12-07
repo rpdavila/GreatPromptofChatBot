@@ -64,8 +64,9 @@ Every tracked file, and why it is there:
 │   ├── pre-commit                     - scans staged changes for secrets (when gitleaks is installed)
 │   └── pre-push                       - refuses a push to main or a red clean checkout; warns when unreviewed
 ├── scripts/
-│   ├── review.sh                      - runs both review passes on the other tool, records the verdicts
-│   ├── check-reviews.sh               - does this commit carry two SHIP verdicts
+│   ├── review.sh                      - runs the review passes on the other tool, records the verdicts
+│   ├── prose-only.sh                  - does a diff touch prose only, and so owe no security pass
+│   ├── check-reviews.sh               - does this commit carry the verdicts it owes
 │   └── read-review-verdict.sh         - reads one verdict, strictly
 ├── .github/
 │   ├── workflows/ci.yml               - CI: typecheck, lint, test, build, audit and a secret scan on every pull request, on Linux and on Windows
@@ -188,7 +189,7 @@ the verdict reader, and most of the 31 tests are there. `docs/LAB.md` is a worke
 stage and takes it online with GitHub and Vercel - a reference, not a plan for
 this project.
 
-## The two review passes
+## The review passes
 
 Nothing merges here on the word of the mind that wrote it. Before a change
 merges, it gets **two review passes**, each by a reviewer that did not write
@@ -199,6 +200,16 @@ the code:
 2. **Security** - only holes: user input reaching a request or the page
    unescaped, a secret in code or config, data sent where the user did not ask,
    a public endpoint a stranger could abuse.
+
+**A change that touches prose only gets the logic pass alone** - `WORK_LOG.md`,
+`README.md`, `docs/` or `rules/`, and nothing else. Nothing in those files is
+executed or trusted by anything, so the security pass has nothing of its own to
+look for, and a secret pasted into prose is still caught by the hook and the CI
+job that read every file whatever its type. `scripts/prose-only.sh` decides it,
+and `AGENTS.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/` and `samples/`
+are deliberately not prose. The logic pass is never waived: prose makes claims,
+and a false claim is what that pass is for. See
+`docs/adr/ADR-0003-security-pass-on-prose.md`.
 
 Run them with `/cross-review` (the script `scripts/review.sh`), after committing and
 before merging:
@@ -221,7 +232,8 @@ do not trust is read on GitHub and checked by CI, never checked out locally: wit
 this repository's git hooks switched on, merely switching to a branch runs any
 hook it carries.
 
-Both passes return **SHIP** or **NO-SHIP** with findings. NO-SHIP findings go
+Each pass that runs returns **SHIP** or **NO-SHIP** with findings; a waived
+security pass is recorded as `SKIPPED`, never as a pass. NO-SHIP findings go
 back to the author; the reviewer re-reads the fix. Both verdicts, and the reason
 for any declined finding, go where the merge is recorded: the pull request, or
 the merge commit message of a local project. Two more agents help but gate
@@ -240,7 +252,7 @@ Honesty about which rules have teeth:
 | No push to `main` | `.githooks/pre-push` | **Blocks, for every tool**, once `npm ci` has enabled the hooks - which needs a git checkout. A ZIP download ships the hook files but cannot enable them, so nothing runs. `git push --no-verify` skips it. |
 | `npm run verify` green before a push | `.githooks/pre-push` | **Blocks** a red commit when it is your clean checkout. A local project never pushes, so there the agent runs `npm run verify` before each commit instead. When the pushed commit is another branch or the tree has uncommitted or untracked files, it prints NOT VERIFIED and lets the push through; CI runs the same check on the pull request. Same `--no-verify` caveat. |
 | No secret in a commit | `.githooks/pre-commit` (gitleaks) and the CI `secrets` job | **Blocks locally only when gitleaks is installed**; otherwise it warns, and `git commit --no-verify` skips it. CI scans the whole history on every pull request - but a secret that reached GitHub is already exposed and must be replaced. |
-| Two review passes before merge | `scripts/review.sh` records verdicts; `.githooks/pre-push` checks them | **Warns only.** It never blocks. Merging unreviewed work is a choice you make, not something the tooling prevents. |
+| The review passes before merge | `scripts/review.sh` records verdicts; `.githooks/pre-push` checks them | **Warns only.** It never blocks. Merging unreviewed work is a choice you make, not something the tooling prevents. |
 | `npm run verify` green on every change | `.github/workflows/ci.yml` runs it on every pull request | **Runs server-side and blocks.** `main` is protected: a pull request is required, `verify`, `windows`, `secrets` and `browser` must be green, the branch must be up to date, and one approving review is required. See `docs/adr/ADR-0001-branch-protection-on-main.md`. Admins can still override deliberately. |
 | Load context before acting | SessionStart hook prints "run /start first" | **Reminds only.** |
 | Think before changing anything | A short reminder on every message, in Claude Code (`settings.json`) and Codex (`.codex/hooks.json`) | **Reminds only.** Codex runs it after you trust the project's hooks once with `/hooks`. |
