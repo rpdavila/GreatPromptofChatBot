@@ -49,15 +49,20 @@ relaxed policy not - that is the "report differs with no code change" demo from
 
 Both of the Azure-settings rules differ between the two files, not one:
 `max_log_retention_days` is 90 strict and 365 relaxed, and it is read from the
-storage account, so the retention chosen below decides that verdict too. The
-remaining differences, `never_send` and three priorities, are decided by the
-event log.
+storage account, so the retention chosen below decides that verdict too. The two
+files differ in exactly two priorities, and both belong to those same
+Azure-settings rules: `allowed_deployment_types` is high then medium,
+`max_log_retention_days` medium then low. The event log decides one difference
+only, `never_send`: five categories strict, two relaxed.
 
 **Part D reads the deployment the gateway sends to**, named in the gateway's own
-configuration. It does not list the account's deployments and choose one: with
-more than one deployment present, listing could read the compliant one, the
-strict policy would report nothing, and the demo would show the opposite of what
-it exists to show.
+configuration, rather than listing the account's deployments and choosing one.
+Reading a name somebody already wrote down is the smaller of the two, and it is
+the one that stays correct if a second deployment ever appears: listing would
+then have to choose, and choosing the compliant one would make the strict policy
+report nothing, which is the opposite of what the demo exists to show. Part B
+owns that configuration key, so part B and part D agree on its name before
+either is built.
 
 A second `DataZoneStandard` deployment would show the clean case live, and is
 not created: the relaxed policy already shows a clean deployment-type verdict
