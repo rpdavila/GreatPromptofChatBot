@@ -85,8 +85,7 @@ function hasEventFields(value: Record<string, unknown>): value is Event {
 
 function countsMatchCategories(categories: string[], counts: Record<string, unknown>): boolean {
   return (
-    new Set(categories).size === categories.length &&
-    Object.keys(counts).length === categories.length &&
+    Object.keys(counts).every((key) => categories.includes(key)) &&
     categories.every((category) => Object.hasOwn(counts, category))
   )
 }

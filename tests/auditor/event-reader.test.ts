@@ -52,6 +52,7 @@ describe('readEvents', () => {
 
   it('accepts what docs/formats.md allows, such as a zero count and an empty user', () => {
     expect(readEvents(lineWith({ user: '', counts: { iban: 0 } })).events).toHaveLength(1)
+    expect(readEvents(lineWith({ categories: ['iban', 'iban'], counts: { iban: 2 } })).events).toHaveLength(1)
   })
 
   it('counts an extra field, such as leaked message text, as unexpected_field', () => {
@@ -69,6 +70,7 @@ describe('readEvents', () => {
     ['a time that is not a calendar date', lineWith({ time: '2026-13-45T25:61:00Z' })],
     ['a day the month does not have', lineWith({ time: '2026-02-30T10:00:00Z' })],
     ['counts keys that differ from categories', lineWith({ counts: { email: 1 } })],
+    ['a counts key missing from categories', lineWith({ counts: { iban: 1, email: 1 } })],
   ]
 
   it.each(wrongLines)('counts %s as missing_or_wrong_field', (_, line) => {
