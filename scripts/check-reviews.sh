@@ -1,9 +1,11 @@
 #!/bin/sh
-# Does the commit about to be pushed carry two SHIP reviews from scripts/review.sh?
+# Does the commit about to be pushed carry its SHIP reviews from scripts/review.sh?
 #
 #   scripts/check-reviews.sh <sha>
 #
-# Prints one line and exits 0 when both passes say SHIP for exactly that commit;
+# Prints one line and exits 0 when every pass owed for exactly that commit said
+# SHIP. A prose-only diff owes no security pass and records SKIPPED for it
+# (scripts/prose-only.sh); any other value than SHIP or SKIPPED is a failure.
 # otherwise prints what is missing and exits 1. The pre-push hook only WARNS on
 # exit 1 - pushing unreviewed work to a branch is allowed and sometimes right (a
 # draft, an urgent fix); merging it is the decision this check informs.
@@ -24,6 +26,10 @@ security=$(jq -r '.security_verdict' "$manifest" | tr -d '\r')
 independence=$(jq -r '.independence' "$manifest" | tr -d '\r')
 if [ "$logic" = SHIP ] && [ "$security" = SHIP ]; then
   echo "reviewed: logic SHIP, security SHIP ($independence) for $sha"
+  exit 0
+fi
+if [ "$logic" = SHIP ] && [ "$security" = SKIPPED ]; then
+  echo "reviewed: logic SHIP, security skipped - prose-only diff ($independence) for $sha"
   exit 0
 fi
 echo "NOT SHIPPABLE: logic $logic, security $security for $sha. Evidence: $(dirname "$manifest")"

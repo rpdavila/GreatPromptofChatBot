@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: The second of TWO review passes every change gets before merge - this one looks ONLY for security holes. Run it after the logic pass (reviewer), on a committed branch, before the pull request is merged - never on your own uncommitted work.
+description: The second of TWO review passes a code change gets before merge - this one looks ONLY for security holes, and is skipped when the diff touches prose only (AGENTS.md section 3). Run it after the logic pass (reviewer), on a committed branch, before the pull request is merged - never on your own uncommitted work.
 tools:
   - Read
   - Glob

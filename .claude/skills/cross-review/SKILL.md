@@ -1,16 +1,17 @@
 ---
 name: cross-review
-description: Run the two review passes (logic, security) on the committed branch before it merges, by a mind that did not write it - Codex for Claude-written work and the other way round. Use after committing and before marking a pull request ready or merging it, and again after every fix.
+description: Run the review passes (logic, and security unless the diff is prose only) on the committed branch before it merges, by a mind that did not write it - Codex for Claude-written work and the other way round. Use after committing and before marking a pull request ready or merging it, and again after every fix.
 ---
 
-# /cross-review - two passes before the merge
+# /cross-review - the passes before the merge
 
 The name is not `/review` on purpose: in Claude Code `/review` is an alias of the
 built-in `/code-review`, and a project skill never receives a built-in alias
 (code.claude.com/docs/en/skills, "Resolve skills that share a name").
 
-Nothing merges on the word of the mind that wrote it. This runs both passes from
-`AGENTS.md` section 3 on the exact commit you are about to merge.
+Nothing merges on the word of the mind that wrote it. This runs the passes from
+`AGENTS.md` section 3 on the exact commit you are about to merge: logic always,
+security unless the diff touches prose only.
 
 ## Only on work you trust
 
@@ -35,7 +36,7 @@ diff before anything else.
   outcome back out of the diff: a property the code does not have is either added
   or struck from the sentence.
 
-## Step 2 - run both passes
+## Step 2 - run the passes
 
 ```bash
 scripts/review.sh <claude|codex|other> <base> "<the outcome sentence>"
@@ -50,10 +51,14 @@ for another agent or a person working in this repository. The script:
 1. runs `npm run verify` on this commit and stops if it fails;
 2. runs the logic pass on the OTHER tool and the security pass on Codex (on
    Claude when Codex wrote the change), each
-   following its instructions in `.claude/agents/`;
+   following its instructions in `.claude/agents/`. When
+   `scripts/prose-only.sh` says the diff touches `WORK_LOG.md`, `README.md`,
+   `docs/` or `rules/` and nothing else, the security pass does not run and the
+   manifest records `security_tool: none`, `security_verdict: SKIPPED`;
 3. stores both transcripts and a manifest under
    `<git common dir>/review-evidence/<commit sha>/`, outside the repository files;
-4. prints both verdicts and exits non-zero unless both say SHIP.
+4. prints both verdicts and exits non-zero unless the logic pass says SHIP and
+   the security pass says SHIP or SKIPPED.
 
 If the other tool is not installed, both passes run on the one you have. When
 that tool also wrote the change, the manifest says `same-tool`: weaker than an
@@ -69,7 +74,7 @@ model is not available to your account: set `REVIEW_CODEX_MODEL` or
 
 ## Step 3 - act on the verdicts
 
-- **Both SHIP**: merge on the person's "go". A local project merges the branch
+- **Both SHIP** (or logic SHIP and security SKIPPED): merge on the person's "go". A local project merges the branch
   into `main` on this machine, with both verdict lines in the merge commit
   message. A project on GitHub puts both verdict lines and the evidence path in
   the pull request, marks it ready and merges after CI is green.
@@ -86,6 +91,6 @@ model is not available to your account: set `REVIEW_CODEX_MODEL` or
 
 ## What the push hook does with this
 
-`.githooks/pre-push` checks for two SHIP verdicts on the commit you push and
-prints a loud warning when they are missing. It never refuses: pushing a draft
+`.githooks/pre-push` checks for the SHIP verdicts the commit owes and prints a
+loud warning when they are missing. It never refuses: pushing a draft
 is fine. Merging it unreviewed is the decision the warning makes visible.
