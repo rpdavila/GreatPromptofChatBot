@@ -42,12 +42,16 @@ not compared when this was decided. The decision stands because nine months is
 adequate for a demo, not because nothing lives longer.
 
 **One deployment, `GlobalStandard`.** `samples/policy.strict.yaml` allows
-`[data_zone_eu, regional]` and `samples/policy.relaxed.yaml` adds `global`, so the
-deployment type is the only rule whose verdict differs between the two files on
-the Azure settings (they also differ in `never_send`, `max_log_retention_days`
-and three priorities, which the event log decides). A `GlobalStandard` deployment
-makes the strict policy report a deviation and the relaxed policy not - that is
-the "report differs with no code change" demo from `docs/project-brief.md`.
+`[data_zone_eu, regional]` and `samples/policy.relaxed.yaml` adds `global`, so a
+`GlobalStandard` deployment makes the strict policy report a deviation and the
+relaxed policy not - that is the "report differs with no code change" demo from
+`docs/project-brief.md`.
+
+Both of the Azure-settings rules differ between the two files, not one:
+`max_log_retention_days` is 90 strict and 365 relaxed, and it is read from the
+storage account, so the retention chosen below decides that verdict too. The
+remaining differences, `never_send` and three priorities, are decided by the
+event log.
 
 **Part D reads the deployment the gateway sends to**, named in the gateway's own
 configuration. It does not list the account's deployments and choose one: with
@@ -99,8 +103,10 @@ passed in explicitly. They belong in `.env.example` together.
 
 **The auditor's `Reader` role is not optional.** Both of part D's checks are
 management-plane reads - `Microsoft.CognitiveServices/accounts/deployments/read`
-and `Microsoft.Storage/storageAccounts/managementPolicies/read`. The data-plane
-roles grant neither. Without `Reader` both checks return 403 and the report lists
+and `Microsoft.Storage/storageAccounts/managementPolicies/read`. Neither of the
+roles the auditor identity holds without `Reader` grants them: `Storage Blob
+Data Reader` is data-plane only, and the auditor must not hold
+`Cognitive Services OpenAI User`, which is the gateway's. Without `Reader` both checks return 403 and the report lists
 them as "could not run" when the real fault is a missing role assignment.
 
 `Reader` is also the correct ceiling: it grants `*/read`, and
@@ -120,8 +126,9 @@ the seam exists.
 - **App Service built-in authentication ("Easy Auth")**: Require authentication,
   Microsoft Entra, issuer tenant only. A stranger with the link gets a sign-in
   page and never reaches the model. Portal configuration; no SDK, no code.
-- **A low tokens-per-minute quota** on the `GlobalStandard` deployment, so a
-  runaway loop cannot produce a large bill whoever is signed in.
+- **A low tokens-per-minute quota** on the `GlobalStandard` deployment. It caps
+  the rate, not the total, so it slows a runaway loop rather than stopping it;
+  the budget alert below is what catches the total.
 - **An Azure Cost Management budget alert** as a backstop after the fact.
 
 No IP allowlist and no rate limiter. `rules/review-calibration.md` lists "Machinery
@@ -196,8 +203,18 @@ The detectors and the whole auditor need no model and no stand-in at all.
 - **The Azure OpenAI resource must be named `shop-ai`.** Both sample policies
   approve exactly one destination, `shop-ai.openai.azure.com`. A resource
   created under any other name makes every report under both policies carry a
-  destination deviation, and the "only the deployment type differs" story is
-  lost. Name the resource to match, or change both policy files and say so.
+  destination deviation. Name the resource to match, or change both policy files
+  and say so. The name is global across `*.openai.azure.com`, so a stranger may
+  already hold it; that is the first thing to check, before anything else is
+  created.
+- **The event log blobs are deleted after 180 days.** A lifecycle rule has to
+  exist, because `docs/formats.md` rule 4 says a tool that audits "kept forever"
+  must not keep its own log forever, and because with no rule at all the
+  retention check returns nothing to read and lands as "could not run" in both
+  reports, in front of the audience. 180 sits between the strict policy's 90 and
+  the relaxed policy's 365, so the strict report carries a retention deviation
+  at medium priority and the relaxed report does not: a second rule whose
+  verdict changes with the policy and not with the code.
 - **Model tables move.** Everything here is a snapshot of 2026-12-07 and must be
   re-read before any resource is created.
 
