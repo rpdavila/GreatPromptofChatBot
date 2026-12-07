@@ -73,9 +73,13 @@ Notes:
   | `data_zone_eu` | `sku.name` is `DataZoneStandard` **and** the account's location is an EU member nation |
   | `regional` | `sku.name` is `Standard` |
 
-  `data_zone_eu` is two fields, not one: a data zone deployment processes within
-  the EU only when the resource sits in an EU member nation, so the same
-  `sku.name` in Norway or Switzerland means a different data zone.
+  `data_zone_eu` is two fields, not one, and the second is our rule rather than
+  Microsoft's. Microsoft's EU Data Zone follows the Azure EU Data Boundary,
+  which can include EFTA countries such as Norway and Switzerland, and Microsoft
+  can add regions to a data zone without notice. Our label is read more
+  strictly, as the line above says these labels are ours: `data_zone_eu` is true
+  only for an EU member nation. A company that wants Microsoft's broader
+  boundary writes that in its own policy file.
 - Every finding in the report names its rule using the exact field and value from this file, so the company recognises its own wording.
 
 ## 3. Changing the formats
