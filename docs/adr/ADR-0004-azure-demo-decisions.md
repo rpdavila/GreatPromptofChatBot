@@ -30,18 +30,36 @@ that has not used them before. Cost did not decide this; lifecycle did.
 
 **`gpt-5.4-mini`, version `2026-03-17`, in `germanywestcentral`.**
 
-It is GA until 2027-09-21, the longest remaining life of any small model, and it
-is offered as **both** `DataZoneStandard` and `GlobalStandard` in that region.
-Germany West Central is an EU member nation, which is what makes the policy label
+It is GA until 2027-09-21, about nine months past the demo, and it is offered as
+**both** `DataZoneStandard` and `GlobalStandard` in that region. Germany West
+Central is an EU member nation, which is what makes the policy label
 `data_zone_eu` true rather than decorative.
 
-**Two deployments of the same model.** `samples/policy.strict.yaml` allows
+It is not the longest-lived option, as an earlier draft of this ADR claimed:
+`gpt-5.4-nano` retires on the same day, and `gpt-5.6-terra` (2026-07-09) runs to
+2028-01-11 and is offered both ways in `germanywestcentral`. `gpt-5.6-terra` was
+not compared when this was decided. The decision stands because nine months is
+adequate for a demo, not because nothing lives longer.
+
+**One deployment, `GlobalStandard`.** `samples/policy.strict.yaml` allows
 `[data_zone_eu, regional]` and `samples/policy.relaxed.yaml` adds `global`, so the
-deployment type is the thing the two policies disagree about. The live deployment
-is `GlobalStandard`, which makes the strict policy report a deviation and the
-relaxed policy not - that is the "report differs with no code change" demo from
-`docs/project-brief.md`. A second `DataZoneStandard` deployment of the same model
-shows the clean case.
+deployment type is the only rule whose verdict differs between the two files on
+the Azure settings (they also differ in `never_send`, `max_log_retention_days`
+and three priorities, which the event log decides). A `GlobalStandard` deployment
+makes the strict policy report a deviation and the relaxed policy not - that is
+the "report differs with no code change" demo from `docs/project-brief.md`.
+
+**Part D reads the deployment the gateway sends to**, named in the gateway's own
+configuration. It does not list the account's deployments and choose one: with
+more than one deployment present, listing could read the compliant one, the
+strict policy would report nothing, and the demo would show the opposite of what
+it exists to show.
+
+A second `DataZoneStandard` deployment would show the clean case live, and is
+not created: the relaxed policy already shows a clean deployment-type verdict
+over the same events, so the second deployment adds a resource for an outcome
+the demo already has (`rules/less-is-more.md`). It is one portal action if
+somebody wants it on the day.
 
 ### Hosting
 
@@ -65,7 +83,19 @@ anywhere (`rules/secrets.md`).
 `docs/project-brief.md` says "The auditor only reads. It never changes Azure
 settings or the event log." With one shared identity that is a promise in prose.
 With two it is a role assignment: the auditor identity holds no write role on
-anything, so the sentence holds even when the auditor's code is wrong.
+anything, so the sentence holds even when the auditor's code is wrong - **as
+long as the auditor asks for its own identity.**
+
+That qualifier is the whole mechanism, and it is a seam, not a setting. One App
+Service carries both identities, and its identity endpoint will issue a token
+for either one to any code in the process that names it. A credential built
+without naming a client ID falls back to the `AZURE_CLIENT_ID` the environment
+happens to hold, so if part B uses that name, the auditor silently borrows the
+gateway identity and its Storage Blob Data Contributor role, and a wrong write
+to the event log succeeds with nothing in the report to show it. So: two
+distinctly named variables, `GATEWAY_CLIENT_ID` and `AUDITOR_CLIENT_ID`, neither
+of them `AZURE_CLIENT_ID`, and each module builds its credential with its own ID
+passed in explicitly. They belong in `.env.example` together.
 
 **The auditor's `Reader` role is not optional.** Both of part D's checks are
 management-plane reads - `Microsoft.CognitiveServices/accounts/deployments/read`
@@ -140,6 +170,12 @@ The detectors and the whole auditor need no model and no stand-in at all.
 - **`gpt-4o-mini` / `gpt-4.1-mini`.** Cheapest of all and ruled out by the
   Deprecated gate above, unless this subscription turns out to have deployed them
   before. Not checked, because the GA options are adequate.
+- **`gpt-5.6-terra`**, GA to 2028-01-11, offered both ways in
+  `germanywestcentral`, and Microsoft's named replacement for the retired
+  `o3-mini` and `o4-mini`. Not compared when this was decided, and not switched
+  to now: nothing about the demo needs the extra four months, and changing the
+  model would reopen a decision that costs nothing to leave alone. Read this
+  first if the deployment outlives the demo.
 - **One shared managed identity.** Simpler, and rejected: it would give the
   auditor write access to the event log it audits, contradicting the brief.
 
@@ -157,6 +193,11 @@ The detectors and the whole auditor need no model and no stand-in at all.
 - **`.env.example` is still missing**, though `docs/project-brief.md` and ADR-0002
   both promise it. It now has at least two known entries, one client ID per
   identity. It belongs with the first code that reads an environment variable.
+- **The Azure OpenAI resource must be named `shop-ai`.** Both sample policies
+  approve exactly one destination, `shop-ai.openai.azure.com`. A resource
+  created under any other name makes every report under both policies carry a
+  destination deviation, and the "only the deployment type differs" story is
+  lost. Name the resource to match, or change both policy files and say so.
 - **Model tables move.** Everything here is a snapshot of 2026-12-07 and must be
   re-read before any resource is created.
 
@@ -178,6 +219,13 @@ nation; the same SKU in a non-EU region means a different data zone.
 `max_log_retention_days` is read from the storage account's management policy:
 `rules[].definition.actions.baseBlob.delete.daysAfterModificationGreaterThan`.
 
+**`regional` cannot be shown in Europe with this model.** `gpt-5.4-mini` has no
+row at all in the Standard/Regional availability table for Europe, in any
+European region, while it is listed for both Global Standard and Data Zone
+Standard in `germanywestcentral`. The `regional` label stays in the strict
+policy as a rule the company could write; the demo never produces a deployment
+that carries it.
+
 ## Verification
 
 Read on 2026-12-07 from Microsoft Learn: the model lifecycle and support policy
@@ -190,6 +238,13 @@ identities), the blob authorization article (the three Storage Blob Data roles a
 which roles grant `listKeys`), App Service authentication, and App Service
 deployment slots (the swap-with-preview limitation).
 
+Re-read on 2026-12-07 after the first review pass refused this ADR: the
+retirement schedule (`gpt-5.4-mini` and `gpt-5.4-nano` both 2027-09-21,
+`gpt-5.6-terra` 2028-01-11) and the region availability tables for Global
+Standard, Data Zone Standard and Standard/Regional in Europe. The lifecycle
+claim above was wrong and is corrected; the availability claim the whole
+decision rests on was right.
+
 **Not verified, deliberately or otherwise:**
 
 - **No Azure resource exists.** Nothing here has been observed running. Every
@@ -199,8 +254,5 @@ deployment slots (the swap-with-preview limitation).
   pricing. At demo volume the difference between the candidates is cents, so
   lifecycle and availability decided it; if cost ever matters at volume, read the
   pricing page before relying on this.
-- **Whether `Standard` (regional) exists for `gpt-5.4-mini` is unconfirmed.**
-  Microsoft says regional Standard rolls out last and some newer models skip it.
-  This matters only if the demo wants to show the `regional` label.
 - **Whether this subscription counts as an existing customer** for the Deprecated
   4.x models was not checked.

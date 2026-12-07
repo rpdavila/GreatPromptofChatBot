@@ -109,6 +109,10 @@ request, as in `docs/formats.md` section 3.
 
 ## Not decided here
 
+All five are answered by `docs/adr/ADR-0004-azure-demo-decisions.md`, which
+supersedes this section. The list stays as written, so that what was open when
+this was decided is still readable.
+
 - Which Azure services host the app and the gateway, and in which region.
 - How the app authenticates to Azure OpenAI and Blob Storage.
 - How access to the public URL is restricted.
