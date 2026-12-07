@@ -60,7 +60,8 @@ for another agent or a person working in this repository. The script:
 4. prints both verdicts and exits non-zero unless the logic pass says SHIP and
    the security pass says SHIP or SKIPPED.
 
-If the other tool is not installed, both passes run on the one you have. When
+If the other tool is not installed, every pass that runs runs on the one you
+have. When
 that tool also wrote the change, the manifest says `same-tool`: weaker than an
 independent review, so say so where the merge is recorded (the pull request, or
 the merge commit message of a local project). For an `other` author it
