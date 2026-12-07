@@ -40,7 +40,7 @@ Every tracked file, and why it is there:
 │   ├── settings.json                  - hook wiring (session reminder, commit guard, critical-thinking reminder), force-push denied
 │   ├── agents/                        - the team of subagents
 │   │   ├── reviewer.md                - review pass 1 of 2: attacks the logic
-│   │   ├── security-reviewer.md       - review pass 2 of 2: security holes only
+│   │   ├── security-reviewer.md       - the security pass: holes only, skipped on a prose-only diff
 │   │   ├── researcher.md              - checks facts against live sources before they get written
 │   │   └── ux-reviewer.md             - walks a UI change as a first-time user
 │   ├── hooks/
@@ -202,13 +202,14 @@ the code:
    a public endpoint a stranger could abuse.
 
 **A change that touches prose only gets the logic pass alone** - `WORK_LOG.md`,
-`README.md`, `docs/` or `rules/`, and nothing else. Nothing in those files is
-executed or trusted by anything, so the security pass has nothing of its own to
-look for, and a secret pasted into prose is still caught by the hook and the CI
-job that read every file whatever its type. `scripts/prose-only.sh` decides it,
-and `AGENTS.md`, `.claude/`, `.github/`, `.githooks/`, `scripts/` and `samples/`
-are deliberately not prose. The logic pass is never waived: prose makes claims,
-and a false claim is what that pass is for. See
+`README.md`, and `.md` files under `docs/` or `rules/`, and nothing else. Those
+files add no code path and no configuration, so the security pass has nothing of
+its own to look for, and a secret pasted into prose is still caught by the hook
+and the CI job that read every file whatever its type. They ARE read and obeyed,
+which is why the logic pass is never waived and why the match is on `.md` rather
+than on the folder - `docs/setup.ps1` would be a code path in a prose folder.
+`scripts/prose-only.sh` decides it, and `AGENTS.md`, `.claude/`, `.github/`,
+`.githooks/`, `scripts/` and `samples/` are deliberately not prose. See
 `docs/adr/ADR-0003-security-pass-on-prose.md`.
 
 Run them with `/cross-review` (the script `scripts/review.sh`), after committing and

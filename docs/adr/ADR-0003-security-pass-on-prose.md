@@ -32,10 +32,21 @@ the four and is the only one that removes a gate.
 ## Decision
 
 When the diff between the review base and HEAD touches **only** `WORK_LOG.md`,
-`README.md`, `docs/` or `rules/`, the security pass does not run.
-`scripts/prose-only.sh` is the one place that answers the question;
+`README.md`, or a `.md` file under `docs/` or `rules/`, the security pass does
+not run. `scripts/prose-only.sh` is the one place that answers the question;
 `scripts/review.sh` asks it and records `security_tool: none` and
 `security_verdict: SKIPPED` in the manifest.
+
+**The match is on `.md`, not on the folder.** A shell `case` glob `*` matches
+`/`, so `docs/*` would have waived `docs/lab-setup.ps1` and `docs/ci-extra.yml`
+too - a code path and a configuration file sitting in a prose folder. The
+decision is about prose, and the first draft enforced a location instead. The
+narrower patterns change the verdict for no path in the tree as it stands.
+
+**Rename detection is turned off.** `git diff --name-only` prints only the
+destination of a detected rename, verified on git 2.55: `git mv a.sh docs/a.md`
+prints just `docs/a.md`. Without `--no-renames`, moving a script into `docs/`
+as Markdown would read as prose while the diff deletes the script.
 
 The logic pass always runs. Prose makes claims, and a false claim is exactly
 what that pass is for: two of the three rounds on 2026-12-04 were spent on
@@ -44,6 +55,17 @@ false claims in a work-log entry, not on code.
 These are deliberately **not** prose, however much they read like text, because
 something executes or obeys them: `AGENTS.md`, `.claude/`, `.github/`,
 `.githooks/`, `scripts/`, `samples/`, and every file not named above.
+
+**`rules/` and `docs/adr/` are obeyed too, and are on the list anyway.**
+`AGENTS.md` sends an agent to a rule file eight times and tells it to follow a
+settled ADR before changing what it governs. Both review passes raised this: by
+the test used to exclude `.claude/`, they belong outside. The owner kept them in
+with the trade visible. What makes that defensible is narrow and worth stating:
+the logic pass still reads every prose diff, and a rule quietly weakened is a
+false claim, which is exactly what that pass is for; gitleaks and the CI
+`secrets` job read every file whatever its type; and the security pass has no
+test of its own for "this sentence now permits something it should not". If that
+stops being true, take them off the list.
 
 An empty diff is not prose-only. There is nothing to judge, so nothing is
 waived.
@@ -72,6 +94,12 @@ Honest limits:
   `tests/hooks/review-gates.test.ts`, which tests `scripts/prose-only.sh`
   directly; a full `scripts/review.sh` run on a prose branch has not been made,
   because Codex is still not on PATH and not logged in (`WORK_LOG.md`).
+- **A narrow base still narrows the review.** `scripts/review.sh` accepts any
+  ancestor as the base, so a branch holding code and prose, reviewed against
+  `HEAD~1`, can show a prose-only diff. This predates the change - a narrow base
+  always narrowed what both passes read - but `SKIPPED` makes it cheaper, and
+  `scripts/check-reviews.sh` has the `base_sha` it would need to notice.
+  Declined for now as pre-existing, and recorded here so it is a decision.
 
 ## Alternatives considered
 
@@ -90,8 +118,10 @@ Honest limits:
 
 - `scripts/check-reviews.sh` treats logic SHIP plus security SKIPPED as
   reviewed, and says which it saw rather than printing the same line for both.
-- The path list lives in `scripts/prose-only.sh`. Adding a folder to it widens
-  the waiver, so it is a change that needs its own review and a note here.
+- The path list lives in `scripts/prose-only.sh`. Adding a pattern to it widens
+  the waiver, so it is a change that needs its own review and a note here. The
+  list is also written out in prose in `AGENTS.md`, `README.md`, the
+  cross-review skill and here, so widening it means editing five places.
 - New prose directories (an archive split of `WORK_LOG.md`, for instance) are
   NOT prose until they are added to that list. They will get both passes, which
   is the safe direction to be wrong in.
