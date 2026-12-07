@@ -118,6 +118,11 @@ Honest limits:
 
 - `scripts/check-reviews.sh` treats logic SHIP plus security SKIPPED as
   reviewed, and says which it saw rather than printing the same line for both.
+- **`docs/adr/ADR-0001-branch-protection-on-main.md` is amended in passing.** Its
+  ruling on branch protection stands untouched, but where it describes the agent
+  review it says `/cross-review` "records two SHIP verdicts" and speaks of "two
+  review passes" without qualification. That is the pre-change rule. ADR-0001 is
+  dated history and is not edited; a reader who opens it alone should come here.
 - The path list lives in `scripts/prose-only.sh`. Adding a pattern to it widens
   the waiver, so it is a change that needs its own review and a note here. The
   list is also written out in prose in `AGENTS.md`, `README.md`, the

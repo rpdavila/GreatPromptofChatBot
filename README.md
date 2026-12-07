@@ -184,8 +184,9 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
 
 `src/` and the `placeholder*` files in `tests/` are still the template's
 placeholders, to be replaced by the auditor itself. `tests/hooks/` is not a
-placeholder - it holds the real tests for the commit guard, the push hook and
-the verdict reader, and most of the 31 tests are there. `docs/LAB.md` is a worked example that builds an app stage by
+placeholder - it holds the real tests for the commit guard, the push hook, the
+verdict reader and the prose-only rule, and most of the 37 tests `npm test` runs
+are there. `docs/LAB.md` is a worked example that builds an app stage by
 stage and takes it online with GitHub and Vercel - a reference, not a plan for
 this project.
 
