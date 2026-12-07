@@ -103,6 +103,11 @@ describe('loadPolicy', () => {
     expect(loadPolicy(text)).toEqual({ ok: false, problems: [problem] })
   })
 
+  it.each(['', '   ', '\t'])('reports a blank keyword %j', (keyword) => {
+    const text = strictWith({ custom_detectors: { customer_no: { pattern: 'KD-\\d{6}' }, hr_term: { keywords: ['salary', keyword] } } })
+    expect(problemsOf(text)).toEqual(['custom_detectors.hr_term.keywords: must not contain an empty or whitespace-only keyword'])
+  })
+
   it('accepts a pattern of exactly 200 characters', () => {
     const text = strictWith({ custom_detectors: { customer_no: { pattern: 'K'.repeat(200) }, hr_term: { keywords: ['salary'] } } })
     expect(loadPolicy(text).ok).toBe(true)
