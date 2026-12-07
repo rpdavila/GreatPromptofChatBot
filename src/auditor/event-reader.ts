@@ -71,14 +71,14 @@ function parseEventLine(line: string): Event | UnreadableReason {
 function hasEventFields(value: Record<string, unknown>): value is Event {
   return (
     value.schema_version === 1 &&
-    isNonEmptyString(value.request_id) &&
+    isString(value.request_id) &&
     isUtcTimestamp(value.time) &&
-    isNonEmptyString(value.user) &&
-    isNonEmptyString(value.destination) &&
+    isString(value.user) &&
+    isString(value.destination) &&
     Array.isArray(value.categories) &&
-    value.categories.every(isNonEmptyString) &&
+    value.categories.every(isString) &&
     isPlainObject(value.counts) &&
-    Object.values(value.counts).every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 1) &&
+    Object.values(value.counts).every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0) &&
     countsMatchCategories(value.categories, value.counts)
   )
 }
@@ -113,6 +113,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value !== ''
+function isString(value: unknown): value is string {
+  return typeof value === 'string'
 }

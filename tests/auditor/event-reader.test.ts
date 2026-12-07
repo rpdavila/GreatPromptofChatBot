@@ -50,6 +50,10 @@ describe('readEvents', () => {
     expect(readEvents(lineWith({ time: '2026-11-22T15:03:46.123Z' })).events).toHaveLength(1)
   })
 
+  it('accepts what docs/formats.md allows, such as a zero count and an empty user', () => {
+    expect(readEvents(lineWith({ user: '', counts: { iban: 0 } })).events).toHaveLength(1)
+  })
+
   it('counts an extra field, such as leaked message text, as unexpected_field', () => {
     const result = readEvents(lineWith({ text: 'my IBAN is ...' }))
     expect(result).toEqual({ events: [], unreadable: { ...NONE, unexpected_field: 1 } })
