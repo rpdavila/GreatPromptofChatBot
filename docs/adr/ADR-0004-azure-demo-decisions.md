@@ -73,10 +73,17 @@ somebody wants it on the day.
 
 ### Hosting
 
-**One Azure App Service, Linux, Node.** A single process serves the built Vite
-frontend and both gateway endpoints: one resource, one URL, one deploy. The
-repository is already Node and Vite, and App Service carries the sign-in described
-below without any application code.
+**One Azure App Service, Linux, Node, in `germanywestcentral`.** A single
+process serves the built Vite frontend and both gateway endpoints: one resource,
+one URL, one deploy. The repository is already Node and Vite, and App Service
+carries the sign-in described below without any application code.
+
+**Every resource sits in `germanywestcentral`**: the App Service, the storage
+account and the Azure OpenAI resource. The region was argued above for the model;
+it is repeated here because this ADR exists so that nobody has to infer one. No
+policy rule reads the location of the App Service or the storage account, so
+nothing in a report depends on this; it is one decision made once rather than
+three times.
 
 ### Identities: two, not one
 
@@ -100,9 +107,12 @@ That qualifier is the whole mechanism, and it is a seam, not a setting. One App
 Service carries both identities, and its identity endpoint will issue a token
 for either one to any code in the process that names it. A credential built
 without naming a client ID falls back to the `AZURE_CLIENT_ID` the environment
-happens to hold, so if part B uses that name, the auditor silently borrows the
-gateway identity and its Storage Blob Data Contributor role, and a wrong write
-to the event log succeeds with nothing in the report to show it. So: two
+happens to hold: `@azure/identity` documents `managedIdentityClientId` as a
+value that "can also be passed through to the `ManagedIdentityCredential`
+through the environment variable: `AZURE_CLIENT_ID`". So if part B uses that
+name, the auditor silently borrows the gateway identity and its Storage Blob
+Data Contributor role, and a wrong write to the event log succeeds with nothing
+in the report to show it. So: two
 distinctly named variables, `GATEWAY_CLIENT_ID` and `AUDITOR_CLIENT_ID`, neither
 of them `AZURE_CLIENT_ID`, and each module builds its credential with its own ID
 passed in explicitly. They belong in `.env.example` together.
@@ -208,17 +218,23 @@ The detectors and the whole auditor need no model and no stand-in at all.
 - **`.env.example` is still missing**, though `docs/project-brief.md` and ADR-0002
   both promise it. It now has three known entries: `GATEWAY_CLIENT_ID`,
   `AUDITOR_CLIENT_ID`, and the key naming the deployment the gateway sends to,
-  which part D reads to know what to check. That third one is a seam between two
-  parts, so its name is agreed with Step 0's contract rather than invented by
-  whoever writes the file. It all belongs with the first code that reads an
-  environment variable.
-- **The Azure OpenAI resource must be named `shop-ai`.** Both sample policies
-  approve exactly one destination, `shop-ai.openai.azure.com`. A resource
-  created under any other name makes every report under both policies carry a
-  destination deviation. Name the resource to match, or change both policy files
-  and say so. The name is global across `*.openai.azure.com`, so a stranger may
-  already hold it; that is the first thing to check, before anything else is
-  created.
+  which part D reads to know what to check. Part D's two management-plane reads
+  need more that B and C also use: the subscription ID, the resource group, the
+  Azure OpenAI account name and the storage account name. Every one of those is
+  a seam between parts, so the names are agreed with Step 0's contract rather
+  than invented by whoever writes the file. It all belongs with the first code
+  that reads an environment variable.
+- **The Azure OpenAI resource's endpoint must read `shop-ai.openai.azure.com`.**
+  Both sample policies approve exactly one destination, and the gateway writes
+  the host it sent to, so any other endpoint makes every report under both
+  policies carry a destination deviation at high priority. What decides the host
+  is the custom subdomain, not the resource name: `az cognitiveservices account
+  create` takes `--custom-domain` as its own flag, and leaving it out gives a
+  different endpoint for a resource still called `shop-ai`. Check the endpoint
+  after creating, not the name in the portal. The subdomain is global across
+  `*.openai.azure.com`, so a stranger may already hold it; that is the first
+  thing to check, before anything else is created. Otherwise change both policy
+  files and say so.
 - **The event log blobs are deleted after 180 days.** A lifecycle rule has to
   exist, because `docs/formats.md` rule 4 says a tool that audits "kept forever"
   must not keep its own log forever, and because with no rule at all the
@@ -259,6 +275,13 @@ company's. Whoever builds part D implements the strict reading and writes this
 reason next to it, because the obvious simplification - trust `sku.name` alone -
 silently changes the rule. A company that wants Microsoft's broader boundary
 changes its own policy file, not the code.
+
+**The list of EU member nation regions lives in part D's module**, next to the
+code that reads the account's location, and a unit test is its only coverage:
+the demo runs one `GlobalStandard` deployment, so no report it produces ever
+reaches the `data_zone_eu` branch. Microsoft can add regions to a data zone
+without notice, so the list drifts, and a drifting list with no test is a rule
+that quietly changes.
 
 `max_log_retention_days` is read from the storage account's management policy:
 `rules[].definition.actions.baseBlob.delete.daysAfterModificationGreaterThan`.
