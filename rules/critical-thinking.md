@@ -91,6 +91,11 @@ A review scoped to "does the feature work" will never find the others.
 18. **Is the promise in the code?** Before handing a change to review, read every
     concrete claim of its outcome ("sends header X", "caps at N", "refuses Y")
     back out of the diff. A claim the code does not keep is added or struck.
+19. **Is "never throws" tested with odd values, not only broken input?** Feed a
+    function that promises never to throw input that parses fine but holds
+    something unexpected: a value that refers to itself, a wrong type, an empty
+    one. Any step after the `try` that serialises or walks such a value can
+    still throw.
 
 ## Challenge the scope BEFORE building, not after
 
