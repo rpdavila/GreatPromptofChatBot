@@ -82,13 +82,17 @@ function find(text: string, written: Written): [number, number][] {
         break
       }
     }
-    for (const [length, end] of groupEnds.reverse()) {
-      if (length >= written.min && written.valid(compact.slice(0, length))) {
-        found.push([match.index, end])
-        free = end
-        break
-      }
+    const hit = groupEnds.reverse().find(([length]) => length >= written.min && written.valid(compact.slice(0, length)))
+    if (hit) {
+      found.push([match.index, hit[1]])
+      free = hit[1]
+      continue
     }
+    // A run that failed is used up whole. Starting again at each of its inner
+    // groups would give a list of years or invoice numbers many tries at
+    // Luhn, each passing one time in ten.
+    while (at < text.length && (written.char.test(text[at]) || written.separators.includes(text[at]))) at++
+    free = at
   }
   return found
 }

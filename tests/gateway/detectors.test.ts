@@ -57,6 +57,13 @@ describe('the detectors', () => {
     expect(detect('4111 1111 1111 1111 123').counts).toStrictEqual({ card_number: 1 })
   })
 
+  it.each([
+    ['a list of years', 'Years 2020 2021 2022 2023 2024 2025 2026 2027 2028 2029'],
+    ['invoice numbers', 'Rechnung 2024 0001 0002 0003 0004'],
+  ])('reads %s as one run, which gets one try at Luhn', (_, text) => {
+    expect(detect(text).counts).toStrictEqual({})
+  })
+
   it('does not count a number that fails Luhn', () => {
     expect(detect('4111 1111 1111 1112').counts).toStrictEqual({})
   })
