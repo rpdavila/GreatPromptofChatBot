@@ -32,7 +32,7 @@ export function examinedOf(report: AuditedReport): string {
   const requests = count(report.events_examined, 'request', 'requests')
   const unreadable = Object.values(report.unreadable_events).reduce((sum, n) => sum + n, 0)
   if (unreadable === 0) return `${requests} examined, every line readable`
-  return `${requests} examined, ${count(unreadable, 'line', 'lines')} could not be read`
+  return `${requests} examined, ${count(unreadable, 'line', 'lines')} in the event log could not be read`
 }
 
 // "No deviation found" and not "compliant": docs/project-brief.md puts the
