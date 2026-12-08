@@ -11,9 +11,17 @@ const POLICIES: { name: PolicyName; label: string; hint: string }[] = [
   { name: 'relaxed', label: 'Relaxed', hint: 'Only bank and card data; 365 days of log retention' },
 ]
 
-// The events in samples/events.example.jsonl fall inside this.
+// The events in samples/events.example.jsonl fall inside this. Both days are
+// included: the period sent is 2026-11-01T00:00:00Z to 2026-12-03T00:00:00Z,
+// the period of the example reports.
 const DEFAULT_FROM = '2026-11-01'
-const DEFAULT_TO = '2026-12-03'
+const DEFAULT_TO = '2026-12-02'
+
+// The To day is included, and a period's end is not (the report builder keeps
+// events before it), so the end sent is the midnight after the To day.
+function endAfter(day: string): string {
+  return `${new Date(Date.parse(`${day}T00:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}T00:00:00Z`
+}
 
 export function AuditorTab({ gateway }: { gateway: Gateway }) {
   const [policy, setPolicy] = useState<PolicyName>('strict')
@@ -36,7 +44,7 @@ export function AuditorTab({ gateway }: { gateway: Gateway }) {
     event.preventDefault()
     setRunning(true)
     setError(null)
-    const asked = { from: `${from}T00:00:00Z`, to: `${to}T00:00:00Z` }
+    const asked = { from: `${from}T00:00:00Z`, to: endAfter(to) }
     const response = await callGateway(() => gateway.audit({ policy, ...asked }))
     setRunning(false)
     if (response.ok) {

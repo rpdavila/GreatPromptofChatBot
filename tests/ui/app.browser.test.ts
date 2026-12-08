@@ -43,7 +43,7 @@ test('shows the strict report with its findings, both notices and the priorities
 
   const report = page.getByRole('article', { name: 'Audit report' })
   await expect(report.getByRole('heading', { name: 'Musterhandel GmbH (fictional)' })).toBeVisible()
-  await expect(report.locator('.report-meta')).toHaveText('2026-11-01 to 2026-12-03 · 7 requests examined, every line readable')
+  await expect(report.locator('.report-meta')).toHaveText('2026-11-01 to 2026-12-02 · 7 requests examined, every line readable')
   await expect(report.locator('.report-count')).toHaveText('8 deviations found')
 
   await expect(report.locator('.notice-legal')).toHaveText('Technical deviation confirmed. Legal assessment required.')
@@ -97,7 +97,7 @@ test('reports on the period asked for, so no notice about another period', async
   await page.getByRole('button', { name: 'Run the audit' }).click()
 
   const report = page.getByRole('article', { name: 'Audit report' })
-  await expect(report.locator('.report-meta')).toContainText('2026-11-05 to 2026-12-03')
+  await expect(report.locator('.report-meta')).toContainText('2026-11-05 to 2026-12-02')
   await expect(page.locator('.notice-period')).toHaveCount(0)
 })
 

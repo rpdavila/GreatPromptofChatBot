@@ -12,18 +12,32 @@ function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
 }
 
+const ONE_DAY_MS = 24 * 60 * 60 * 1000
+const MIDNIGHT = /T00:00:00(?:\.0+)?Z$/
+
+// A period's end is not included (src/auditor/report-builder.ts keeps events
+// before it), so an end at midnight is shown as the day before, the last day
+// audited: 2026-11-01T00:00:00Z to 2026-12-03T00:00:00Z reads "2026-11-01 to
+// 2026-12-02", the dates the form was given. An end later in a day includes
+// part of that day, so that day is shown.
+function days(period: AuditedReport['period']): string {
+  const end = Date.parse(period.to)
+  const lastDay = MIDNIGHT.test(period.to) ? new Date(end - ONE_DAY_MS).toISOString() : period.to
+  return `${period.from.slice(0, 10)} to ${lastDay.slice(0, 10)}`
+}
+
 // The period the report says it covers, which is not necessarily the period
 // that was asked for: a gateway may answer for another period, as the stand-in
 // does. The screen shows what the report audited, never what it sent.
 export function periodOf(report: AuditedReport): string {
-  return `${report.period.from.slice(0, 10)} to ${report.period.to.slice(0, 10)}`
+  return days(report.period)
 }
 
 // Said only when the two differ, so a report over another period is not read
 // as the answer to the dates on the form.
 export function askedPeriodOf(report: AuditedReport, asked: AuditedReport['period']): string | null {
   if (report.period.from === asked.from && report.period.to === asked.to) return null
-  return `You asked for ${asked.from.slice(0, 10)} to ${asked.to.slice(0, 10)}. This report covers ${periodOf(report)}.`
+  return `You asked for ${days(asked)}. This report covers ${periodOf(report)}.`
 }
 
 // The reader counts unreadable lines per reason; the headline needs only the

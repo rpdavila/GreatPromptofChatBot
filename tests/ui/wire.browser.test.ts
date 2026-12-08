@@ -20,7 +20,7 @@ test('a chat message travels as a POST to /api/chat', async ({ page }) => {
   await expect(page.locator('.turn-reply')).toHaveText(/No model is connected yet/)
 })
 
-test('an audit travels as a POST to /api/audit with the policy and a UTC period', async ({ page }) => {
+test('an audit travels as a POST to /api/audit with the policy and a UTC period that includes the To day', async ({ page }) => {
   await page.getByRole('tab', { name: 'Auditor' }).click()
   await page.getByLabel('Relaxed').check()
   const request = page.waitForRequest('**/api/audit')
@@ -28,8 +28,11 @@ test('an audit travels as a POST to /api/audit with the policy and a UTC period'
 
   const body = (await request).postDataJSON() as { policy: string; from: string; to: string }
   expect(body.policy).toBe('relaxed')
-  expect(body.from).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
-  expect(body.to).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+  // The form's To is 2026-12-02 and included, so the end sent is the next
+  // midnight: the end of a period is not included.
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue('2026-12-02')
+  expect(body.from).toBe('2026-11-01T00:00:00Z')
+  expect(body.to).toBe('2026-12-03T00:00:00Z')
   await expect(page.getByRole('article', { name: 'Audit report' })).toBeVisible()
 })
 
