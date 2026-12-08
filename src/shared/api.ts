@@ -19,11 +19,12 @@ export type PolicyName = 'strict' | 'relaxed'
 export type ChatRequest = { message: string }
 
 // A time period, ISO 8601 in UTC with a trailing Z, as in the event log.
+// `from` is included and `to` is not, so `from` must be before `to`.
 export type AuditRequest = { policy: PolicyName; from: string; to: string }
 
 export type ApiErrorCode =
   // The request itself is wrong: an unknown policy, a period that is not a
-  // date, an empty message.
+  // date or does not start before it ends, an empty message.
   | 'bad_request'
   // Something this app depends on did not answer: the model, Blob Storage.
   | 'upstream_unavailable'
