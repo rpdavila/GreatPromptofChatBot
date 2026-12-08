@@ -1,4 +1,4 @@
-# ADR-0005: The demo's Azure resources are Terraform, with state in a backend outside the group it manages
+# ADR-0006: The demo's Azure resources are Terraform, with state in a backend outside the group it manages
 
 - **Status:** accepted
 - **Date:** 2026-12-08
