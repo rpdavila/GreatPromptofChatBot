@@ -187,6 +187,11 @@ path, and the call then fails without naming the scope or the cause.
   shows that one change. A rebuilt account gets `TLS1_2` from the start.
 - **No inference call has been made.** The deployment reports `Succeeded`; that
   it answers is not observed.
+- **The live budget stops evaluating on 2027-12-01.** It was created by hand
+  with that end date, and `time_period` is ignored after create, so `plan` will
+  never report it. The first `destroy` and `apply` recreates the budget with a
+  fresh ten year window and closes this; until then the backstop has an expiry
+  nothing watches.
 - **Nothing watches for the model version moving.** The deployment carries
   `OnceNewDefaultVersionAvailable`, so Azure can move `gpt-5.4-mini` off the
   `2026-03-17` that ADR-0004 pins. If it does, `plan` grows a second difference

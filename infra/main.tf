@@ -67,9 +67,11 @@ resource "azurerm_storage_account" "logs" {
   account_replication_type = "LRS"
   account_kind             = "StorageV2"
 
-  # Both differ from the provider's defaults, and the first is the one that
-  # matters: the provider would otherwise allow blobs in this account to be
-  # made public, on an account whose whole job is holding an audit log.
+  # allow_nested_items_to_be_public is the one that matters: the provider
+  # defaults it to true, so without this line blobs in an account whose whole
+  # job is holding an audit log could be made public. min_tls_version matches
+  # the provider's own default and is written out because the live account,
+  # created by hand, sits at the Azure default of TLS1_0 instead.
   allow_nested_items_to_be_public = false
   min_tls_version                 = "TLS1_2"
 
@@ -136,7 +138,6 @@ resource "azurerm_user_assigned_identity" "auditor" {
 
 locals {
   budget_start_date = "${formatdate("YYYY-MM", timestamp())}-01T00:00:00Z"
-  budget_end_date   = "${tonumber(formatdate("YYYY", timestamp())) + 5}-${formatdate("MM", timestamp())}-01T00:00:00Z"
 }
 
 locals {
@@ -199,9 +200,10 @@ resource "azurerm_consumption_budget_resource_group" "main" {
   # turns: a rebuild in any later month would create thirteen resources and
   # then fail on this one. Microsoft's own Bicep module defaults it the same
   # way, to the first of the current month at deploy time.
+  # end_date is left out on purpose: the provider sets it to ten years after
+  # the start date, which is further out than anything worth computing here.
   time_period {
     start_date = local.budget_start_date
-    end_date   = local.budget_end_date
   }
 
   # time_period is computed from the clock, so it differs on every plan.
