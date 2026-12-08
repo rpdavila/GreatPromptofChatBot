@@ -181,8 +181,9 @@ Observed on 2026-12-08, in this subscription, not recalled:
   -migrate-state` acquired and released a state lock against the blob,
   `dataflow-auditor.tfstate` is listed in the container at 33350 bytes,
   `terraform state list` returns fourteen resources from it, and a `plan` run
-  against the remote state still reports the single TLS difference and nothing
-  else.
+  against the remote state reported, at that point, the single TLS difference
+  and nothing else. That difference has since been applied; `plan` now reports
+  no changes.
 - **`purge_soft_delete_on_destroy` exists in the provider actually installed.**
   Read out of `terraform providers schema -json` for `azurerm` 4.81.0, not from
   the documentation site.

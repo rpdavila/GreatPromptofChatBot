@@ -87,10 +87,13 @@ stdataflowauditortfstate" against "The Resource
 So the status code alone is not enough, as rule 5 says, but the body
 distinguishes the two cases. Part D could report `deleteAfterDays: null`, kept
 forever, for `ManagementPolicyNotFound` and keep could-not-run for everything
-else, which is the stricter reading: ADR-0004 wanted "with no rule at all ...
-lands as could not run" so that a missing rule is never silently read as a
-pass, and a fact of "kept forever" is a deviation under both sample policies
-rather than a skipped check.
+else, which is the stricter reading, on its own terms: a fact of "kept
+forever" is a deviation under both sample policies, while a skipped check is
+not a finding at all. No motive is borrowed from ADR-0004 here. Its only words on this are a
+consequence of the lifecycle rule it requires, and they treat could-not-run as
+the outcome to avoid, not as a safeguard: with no rule "the retention check
+returns nothing to read and lands as could not run in both reports, in front of
+the audience" (ADR-0004, Consequences).
 
 Two cautions before anybody acts on this. The error code is not documented on
 the Microsoft page rule 5 cites; it was read off a live answer in one

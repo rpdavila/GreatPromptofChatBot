@@ -39,9 +39,10 @@ resource "azurerm_cognitive_deployment" "chat" {
   # Written out at the value the live deployment already has, so it is visible
   # rather than inherited. It is in tension with the pinned version below, and
   # knowingly so: Azure may move gpt-5.4-mini off 2026-03-17, at which point
-  # plan grows a second difference and a rebuild could fail on a version no
-  # longer offered. Setting NoAutoUpgrade would close that, and would also be a
-  # change to live state, so it is a decision for the owner and not a default
+  # plan starts reporting a difference nobody made and a rebuild could fail on
+  # a version no longer offered. Setting NoAutoUpgrade would close that, and
+  # would also be a change to live state, so it is a decision for the owner
+  # and not a default
   # chosen here. ADR-0004 pins the version; nothing yet watches for the move.
   version_upgrade_option = "OnceNewDefaultVersionAvailable"
 

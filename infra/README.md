@@ -32,10 +32,10 @@ does need is `Storage Blob Data Contributor` on `stdataflowauditortfstate`,
 without which it fails on the backend rather than on the resources. The import
 route is for losing the state, and it is under State below.
 
-`terraform plan` is the right first command on any machine. For somebody other
-than the owner it reports two differences rather than one: the TLS floor, and
-the budget notification, because `budget_contact_emails` is their address and
-not the one the budget currently carries.
+`terraform plan` is the right first command on any machine. For the owner it
+reports no changes. For anybody else it reports one, the budget notification,
+because `budget_contact_emails` is their address and not the one the live
+budget carries.
 
 ## Build
 
@@ -177,10 +177,10 @@ path, and the call then fails without naming the scope or the cause.
 
 - **No full destroy and rebuild has been run.** The configuration was imported
   onto the resources that already existed and `terraform plan` reports no
-  changes beyond the one in the next line, which is the proof that it describes
-  them correctly. That a `destroy` followed by an `apply` returns the same
-  resources, subdomain included, is reasoned from the provider's documented
-  purge behaviour and has not been observed.
+  changes, which is the proof that it describes them correctly. That a
+  `destroy` followed by an `apply` returns the same resources, subdomain
+  included, is reasoned from the provider's documented purge behaviour and has
+  not been observed.
 - **Nothing is pending.** The storage account was created by hand at the Azure
   default `min_tls_version` of `TLS1_0`; `terraform apply` moved it to `TLS1_2`
   on 2026-12-08 and `terraform plan` now reports no changes. For anybody other
@@ -195,6 +195,7 @@ path, and the call then fails without naming the scope or the cause.
   nothing watches.
 - **Nothing watches for the model version moving.** The deployment carries
   `OnceNewDefaultVersionAvailable`, so Azure can move `gpt-5.4-mini` off the
-  `2026-03-17` that ADR-0004 pins. If it does, `plan` grows a second difference
-  and a rebuild may ask for a version no longer offered. `NoAutoUpgrade` would
-  close it and is a change to live state, so it is not made here.
+  `2026-03-17` that ADR-0004 pins. If it does, `plan` starts reporting a
+  difference nobody made and a rebuild may ask for a version no longer offered.
+  `NoAutoUpgrade` would close it and is a change to live state, so it is not
+  made here.
