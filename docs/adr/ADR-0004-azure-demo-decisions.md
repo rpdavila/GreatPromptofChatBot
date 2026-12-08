@@ -73,6 +73,22 @@ somebody wants it on the day.
 
 ### Hosting
 
+> **The region in this section is superseded by
+> `docs/adr/ADR-0007-app-service-in-west-europe.md`.** The App Service and its
+> plan run in `westeurope`, because this subscription has an App Service
+> instance quota of zero in `germanywestcentral`, for the free tier as well as
+> for B1. Everything else below still holds, and every other resource is still
+> in `germanywestcentral`. The sentences stay as written, so that what was
+> decided here is still readable.
+>
+> **The sentence below that says every resource sits in `germanywestcentral`
+> is the one to be careful with**, because it is the one somebody repeats from
+> the floor. The gateway holds each message in memory before forwarding it, and
+> that process now runs in the Netherlands. ADR-0007 records why that keeps the
+> stricter reading of `data_zone_eu` true: `westeurope` is an EU member state
+> and is on the list in `src/settings/azure-settings.ts` that part D uses for
+> exactly this judgement.
+
 **One Azure App Service, Linux, Node, in `germanywestcentral`.** A single
 process serves the built Vite frontend and both gateway endpoints: one resource,
 one URL, one deploy. The repository is already Node and Vite, and App Service

@@ -4,6 +4,115 @@ Newest first. Written by `/save` at the end of a session, read by `/start` at th
 start of the next one. A claim in here is only as good as the command behind it.
 
 
+## 2026-12-08 (evening) - Azure built, hosted, and signed in to
+
+**The demo is Thursday 2026-12-10.** Read the last section before touching
+`infra/`.
+
+### What changed, and where
+
+- **The Azure resources exist and are managed by Terraform in `infra/`.** The
+  `shop-ai` Azure OpenAI account and its `chat` deployment, the
+  `stdataflowauditor` storage account with an `events` container and a 180 day
+  lifecycle rule, `id-gateway` and `id-auditor` with their role assignments, a
+  budget, and the App Service. State lives in Azure Blob Storage, in
+  `rg-dataflow-auditor-tfstate`, outside the group a `destroy` removes.
+- **`src/server/main.ts`** is the process ADR-0004 describes: it serves `dist/`
+  and routes `/api/*` through the same `handleApi` the dev server uses.
+  `npm start` runs it; `npm run build` now builds it too.
+  `src/server/site-files.ts` maps a URL to a file and has its own tests.
+- **The app is deployed and reachable at
+  `https://dataflow-auditor.azurewebsites.net`**, behind a Microsoft Entra
+  sign-in restricted to the Cybersteps tenant.
+- **`docs/adr/ADR-0006`** records Terraform and the remote state;
+  **`ADR-0007`** records the App Service region and tier. ADR-0004's Hosting
+  section now points at ADR-0007.
+- Procedures that worked are in `docs/DEPLOYMENT.md` and `infra/README.md`.
+
+### Why
+
+ADR-0004 decided what resources exist but nothing said how they are created,
+and they billed on days the demo was not running. Then the demo needed a URL
+other people could try, which needed a process to deploy and a host to run it.
+
+### What was verified, and how
+
+- **`npm run verify` green**, build ok. No test count is given on purpose: part
+  B and part C are merging through the same days.
+- **`terraform plan` reports no changes.**
+- **Part D works against the live resources.** Its own two ARM reads, at its
+  own API versions, return `GlobalStandard` and `germanywestcentral` for the
+  deployment and 180 days / `events/` / `blockBlob` for the retention rule. So
+  the demo's "same events, two policies, different reports" is real.
+- **The auditor identity holds read roles only**, listed per identity rather
+  than inferred from the config.
+- **The deployed site**: the container log records `node dist-server/main.js`
+  and `listening on 8080`; an anonymous request answers 401 with no body; a
+  browser-shaped request answers 302 to the tenant's authorize endpoint.
+- **The sign-in works.** Confirmed by the repository owner in a browser. That
+  is a person's observation, and the only link in the chain that cannot be
+  checked from here.
+
+### What was NOT verified, and why not
+
+- **No destroy and rebuild has ever been run**, deliberately: see the last
+  section.
+- **No inference call has been made.** The deployment reports `Succeeded`; that
+  it answers is not observed, and no probe test exists yet.
+- **Nobody has used the chat or run an audit on the deployed site**, and the
+  gateway there is the stand-in, so a visitor gets the example reports rather
+  than a model answer. Part B is Alex's.
+- **Every review this session was `same-tool`.** Codex is still not on `PATH`
+  (`C:\Users\rafae\AppData\Roaming\npm`) and still not logged in.
+- **The `created-on` tag's source is still unidentified.**
+
+### What is unfinished, and what the next step is
+
+1. **Part B**, the real gateway and the detectors. Everything else waits on it
+   for the demo to show a real message reaching the model.
+2. **ADR-0004 line 90 says "No keys and no connection strings anywhere" and it
+   is still false** for the two demo resources: key based authentication is
+   enabled on both. Recorded in ADR-0006 as the decision that area owes.
+3. **A quota request for App Service in `germanywestcentral`** would let the
+   App Service move back there; ADR-0007 says how.
+4. **The `azure-resources` branch is stale.** Its documentation fixes reached
+   `main` as pull request #29; what is left is a work log entry about a state
+   that has since moved on. This entry replaces it. Delete the branch.
+
+### Two things to know before Thursday
+
+- **Do not run `terraform destroy`.** Deleting an Azure OpenAI account holds
+  the `shop-ai` subdomain for up to 48 hours, `shop-ai` is the only destination
+  both sample policies approve, and `destroy` also removes the whole resource
+  group, taking anything created in it by hand. The round trip has never been
+  run and the owner chose not to risk it this close to the date.
+- **If a rebuild does happen, the sign-in breaks silently.** A new App Service
+  has empty app settings, so `MICROSOFT_PROVIDER_AUTHENTICATION_SECRET` is
+  gone while Easy Auth still points at it, and `terraform plan` reports no
+  changes because `app_settings` is ignored. `infra/README.md` says which
+  commands to re-run.
+
+### Anything that surprised me
+
+- **`az ad app create` does two things less than the portal wizard.** No
+  service principal, and id token issuance off. Either alone ends as a 401
+  after the sign-in page, which is exactly what happened. The fix is
+  `az ad sp create` and `az ad app update --enable-id-token-issuance true`.
+- **A 302 to a sign-in page is not evidence that signing in works**, and a 200
+  that follows it can be an error page. Claiming otherwise is how the 401
+  reached a person instead of being caught here.
+- **`az webapp deploy` reported failure on a deploy that worked.** It waits ten
+  minutes for the site to start; the first cold start took eleven.
+- **An anonymous `curl` against a protected site answers 401, not a redirect.**
+  Only a browser-shaped request gets the 302, so checking the wrong one reports
+  a working sign-in as broken.
+- **This subscription has zero App Service quota in `germanywestcentral`**, for
+  the free tier as well as B1, while `westeurope` has it.
+- **Counts in prose rot.** Four NO-SHIP rounds this session were a sentence
+  that had counted something: "fourteen resources", "two differences", a test
+  count. Describe what a thing is, not how many there are.
+
+
 ## 2026-12-08 - part D, Azure settings, merged
 
 ### What changed, and where
