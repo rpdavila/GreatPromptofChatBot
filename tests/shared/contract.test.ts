@@ -12,19 +12,28 @@ function sample(name: string): string {
   return readFileSync(new URL(`../../samples/${name}`, import.meta.url), 'utf8')
 }
 
+type AuditedReport = Extract<Report, { status: 'audited' }>
+
 // Checks an example file against the Report type field by field. The stand-in
-// casts the same two files to Report; this is what holds that cast.
-function readReport(name: string): Report {
+// casts the same three files to Report; this is what holds that cast. All three
+// are audited reports.
+function readReport(name: string): AuditedReport {
   const value: unknown = JSON.parse(sample(name))
   expect(value).toBeTypeOf('object')
   expect(value).not.toBeNull()
-  const report = value as Report
+  const report = value as AuditedReport
+  expect(report.status).toBe('audited')
   expect(report.schema_version).toBe(1)
   expect(report.company).toBeTypeOf('string')
   expect(report.period.from).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
   expect(report.period.to).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
   expect(Number.isInteger(report.events_examined)).toBe(true)
-  expect(Number.isInteger(report.unreadable_events)).toBe(true)
+  expect(Object.keys(report.unreadable_events).sort()).toStrictEqual(
+    ['broken_json', 'missing_or_wrong_field', 'unexpected_field', 'unsupported_version'],
+  )
+  for (const n of Object.values(report.unreadable_events)) expect(Number.isInteger(n)).toBe(true)
+  expect(Array.isArray(report.checks_run)).toBe(true)
+  for (const rule of report.checks_run) expect(RULES).toContain(rule)
   expect(Array.isArray(report.findings)).toBe(true)
   for (const finding of report.findings) {
     expect(RULES).toContain(finding.rule)
@@ -108,6 +117,15 @@ describe('the example reports', () => {
     const named = readReport(name).checks_that_could_not_run.map((check) => check.rule)
     expect(new Set(named).size).toBe(named.length)
   })
+
+  // checks_run lists every check that ran, so between them the two lists name
+  // each rule exactly once, and a finding only comes from a check that ran.
+  it.each(cases)('%s names every rule once, as run or as could not run', (name) => {
+    const report = readReport(name)
+    const named = [...report.checks_run, ...report.checks_that_could_not_run.map((check) => check.rule)]
+    expect([...named].sort()).toStrictEqual([...RULES].sort())
+    for (const finding of report.findings) expect(report.checks_run).toContain(finding.rule)
+  })
 })
 
 describe('the example reports against the event logs they are taken from', () => {
@@ -116,7 +134,7 @@ describe('the example reports against the event logs they are taken from', () =>
     for (const name of ['report.strict.example.json', 'report.relaxed.example.json']) {
       const report = readReport(name)
       expect(report.events_examined).toBe(read.events.length)
-      expect(report.unreadable_events).toBe(0)
+      expect(report.unreadable_events).toStrictEqual(read.unreadable)
     }
   })
 
@@ -124,8 +142,8 @@ describe('the example reports against the event logs they are taken from', () =>
     const read = readEvents(sample('events.invalid.example.jsonl'))
     const report = readReport('report.could-not-run.example.json')
     expect(report.events_examined).toBe(read.events.length)
-    expect(report.unreadable_events).toBe(Object.values(read.unreadable).reduce((sum, n) => sum + n, 0))
-    expect(report.unreadable_events).toBeGreaterThan(0)
+    expect(report.unreadable_events).toStrictEqual(read.unreadable)
+    expect(Object.values(report.unreadable_events).some((n) => n > 0)).toBe(true)
   })
 })
 
@@ -146,12 +164,12 @@ describe('the two policies give different reports over the same events', () => {
   // restated from the files: a one-value policy edit, which is the only move
   // the demo makes, has to fail here instead of quietly leaving an example
   // report that says the opposite of what its policy now asks.
-  const reports = (): [string, Report][] => [
+  const reports = (): [string, AuditedReport][] => [
     ['strict', strict],
     ['relaxed', relaxed],
   ]
   const policies: Record<string, Policy> = { strict: STRICT, relaxed: RELAXED }
-  const reported = (report: Report, rule: Rule): boolean =>
+  const reported = (report: AuditedReport, rule: Rule): boolean =>
     report.findings.some((finding) => finding.rule === rule)
 
   it.each(reports())('reports the %s deployment type exactly when the policy forbids it', (name, report) => {
@@ -182,6 +200,13 @@ describe('the stand-in gateway', () => {
     const relaxed = await gateway.audit({ policy: 'relaxed', from: '2026-11-01T00:00:00Z', to: '2026-12-03T00:00:00Z' })
     expect(strict).toStrictEqual({ ok: true, report: readReport('report.strict.example.json') })
     expect(relaxed).toStrictEqual({ ok: true, report: readReport('report.relaxed.example.json') })
+  })
+
+  it('answers with the could-not-run example when asked for exactly its period, under either policy', async () => {
+    const period = { from: '2026-12-01T00:00:00Z', to: '2026-12-02T00:00:00Z' }
+    const expected = { ok: true, report: readReport('report.could-not-run.example.json') }
+    expect(await gateway.audit({ policy: 'strict', ...period })).toStrictEqual(expected)
+    expect(await gateway.audit({ policy: 'relaxed', ...period })).toStrictEqual(expected)
   })
 
   it('answers a chat message without sending it anywhere', async () => {
