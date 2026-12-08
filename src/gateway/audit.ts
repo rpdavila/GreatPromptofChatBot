@@ -39,7 +39,7 @@ export function createAudit(dependencies: AuditDependencies): Gateway['audit'] {
       eventsText = await dependencies.events.read()
     } catch {
       // What was thrown is not repeated: it can carry a path or a storage URL.
-      return { ok: false, code: 'upstream_unavailable', message: 'The event log could not be read. Try again in a moment.' }
+      return { ok: false, code: 'upstream_unavailable', message: 'The event log could not be read. Try again, and tell the team if it keeps happening.' }
     }
 
     const policyText = await dependencies.policies[request.policy]()

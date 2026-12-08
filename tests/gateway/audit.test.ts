@@ -76,7 +76,7 @@ describe('the audit endpoint of part B', () => {
     expect(await audit({ events })({ policy: 'strict', ...PERIOD })).toStrictEqual({
       ok: false,
       code: 'upstream_unavailable',
-      message: 'The event log could not be read. Try again in a moment.',
+      message: 'The event log could not be read. Try again, and tell the team if it keeps happening.',
     })
   })
 })

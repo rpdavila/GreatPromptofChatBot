@@ -50,7 +50,8 @@ The third file is the degraded case the brief insists on: lines that could not
 be read, and checks that could not run. There is no policy name for "the day
 the role assignment was wrong": it is a server started over
 `samples/events.invalid.example.jsonl` with `AZURE_SETTINGS=unreadable`,
-asked for 2026-12-01 to 2026-12-02. The browser tests start one on port 4174
+asked for 2026-12-01T00:00:00Z to 2026-12-02T00:00:00Z: on the form, From
+and To both 2026-12-01. The browser tests start one on port 4174
 (`playwright.config.ts`). Its reasons are the fake's own sentences; the example
 file's are part D's, read when Azure answered 403.
 
