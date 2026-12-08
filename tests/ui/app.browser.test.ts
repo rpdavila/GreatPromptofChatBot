@@ -114,7 +114,7 @@ test('does not run with a To date whose next day has no four-digit year', async 
   page.on('request', (request) => {
     if (request.url().endsWith('/api/audit')) sent = true
   })
-  await page.getByLabel('To', { exact: true }).fill('9999-12-31')
+  await page.getByLabel('To (UTC)').fill('9999-12-31')
   await page.getByRole('button', { name: 'Run the audit' }).click()
   await expect(page.getByRole('button', { name: 'Run the audit' })).toBeEnabled()
   await expect(page.getByRole('article', { name: 'Audit report' })).toHaveCount(0)

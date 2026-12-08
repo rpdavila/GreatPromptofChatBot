@@ -15,10 +15,12 @@ function count(n: number, one: string, many: string): string {
 // A period's end is not included (src/auditor/report-builder.ts keeps events
 // before it), so the day shown last is the day of the last millisecond
 // included: 2026-11-01T00:00:00Z to 2026-12-03T00:00:00Z reads "2026-11-01 to
-// 2026-12-02", the dates the form was given.
+// 2026-12-02", the dates the form was given. A period inside one day is that
+// day alone, since "2026-12-01 to 2026-12-01" reads like a typo.
 function days(period: AuditedReport['period']): string {
-  const lastIncluded = new Date(Date.parse(period.to) - 1).toISOString()
-  return `${period.from.slice(0, 10)} to ${lastIncluded.slice(0, 10)}`
+  const first = period.from.slice(0, 10)
+  const last = new Date(Date.parse(period.to) - 1).toISOString().slice(0, 10)
+  return first === last ? first : `${first} to ${last}`
 }
 
 // The period the report says it covers, which is not necessarily the period

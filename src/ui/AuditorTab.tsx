@@ -84,11 +84,11 @@ export function AuditorTab({ gateway }: { gateway: Gateway }) {
 
         <div className="period">
           <label>
-            From
+            From (UTC)
             <input type="date" required max={to} value={from} onChange={(event) => setFrom(event.target.value)} />
           </label>
           <label>
-            To
+            To (UTC)
             <input type="date" required min={from} max={LAST_TO} value={to} onChange={(event) => setTo(event.target.value)} />
           </label>
         </div>

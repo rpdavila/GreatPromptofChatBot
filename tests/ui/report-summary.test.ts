@@ -37,6 +37,10 @@ describe('the period a report says it covers', () => {
     expect(periodOf(EMPTY)).toBe('2026-11-01 to 2026-12-02')
   })
 
+  it('shows a one-day period as that day alone', () => {
+    expect(periodOf(reportWith({ period: { from: '2026-12-01T00:00:00Z', to: '2026-12-02T00:00:00Z' } }))).toBe('2026-12-01')
+  })
+
   it('crosses a month and a year back to the last day audited', () => {
     expect(periodOf(reportWith({ period: { from: '2026-12-01T00:00:00Z', to: '2027-01-01T00:00:00Z' } }))).toBe(
       '2026-12-01 to 2026-12-31',
@@ -58,7 +62,7 @@ describe('the period a report says it covers', () => {
     // A gateway may answer for another period, as the stand-in does, so a
     // screen that echoed its own input would claim an audit it did not get.
     const answered = reportWith({ period: { from: '2026-01-05T00:00:00Z', to: '2026-01-06T00:00:00Z' } })
-    expect(periodOf(answered)).toBe('2026-01-05 to 2026-01-05')
+    expect(periodOf(answered)).toBe('2026-01-05')
   })
 })
 
