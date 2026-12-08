@@ -82,11 +82,52 @@ az cognitiveservices account purge -n shop-ai -g rg-dataflow-auditor -l germanyw
 
 ## State
 
-State is a local file, ignored by git. It holds every value the provider read
-back, which is why it is not committed, and losing it does not lose the
-resources: the configuration can be pointed back at them with `terraform
-import`, which is how this state was first built. The resource IDs follow the
-pattern
+State lives in Azure Blob Storage, not on anybody's machine:
+
+| | |
+| --- | --- |
+| Resource group | `rg-dataflow-auditor-tfstate` |
+| Storage account | `stdataflowauditortfstate` |
+| Container | `tfstate` |
+| Blob | `dataflow-auditor.tfstate` |
+
+**Those two resources sit outside `rg-dataflow-auditor` deliberately, and they
+are not managed by Terraform.** The group they are outside of is exactly what
+`terraform destroy` removes, so a state store inside it would delete its own
+state halfway through a teardown; and a configuration that manages the store
+holding its own state cannot bootstrap, because the first apply has nowhere to
+write. They were created once with these commands:
+
+```bash
+az group create --name rg-dataflow-auditor-tfstate --location germanywestcentral
+az storage account create --name stdataflowauditortfstate   --resource-group rg-dataflow-auditor-tfstate --location germanywestcentral   --sku Standard_LRS --kind StorageV2   --min-tls-version TLS1_2 --allow-blob-public-access false   --allow-shared-key-access false
+az storage account blob-service-properties update   --account-name stdataflowauditortfstate --resource-group rg-dataflow-auditor-tfstate   --enable-versioning true --enable-delete-retention true --delete-retention-days 30
+az role assignment create --assignee-object-id "$(az ad signed-in-user show --query id -o tsv)"   --assignee-principal-type User --role "Storage Blob Data Contributor"   --scope "/subscriptions/<sub>/resourceGroups/rg-dataflow-auditor-tfstate/providers/Microsoft.Storage/storageAccounts/stdataflowauditortfstate"
+az storage container create --name tfstate   --account-name stdataflowauditortfstate --auth-mode login
+```
+
+Three of those settings are the point rather than decoration. **Shared key
+access is off**, so the account has no key to leak and no connection string to
+paste, which is what ADR-0004 asks for; that is also why the role assignment is
+required before the container can be created, and why the backend sets
+`use_azuread_auth = true`. **Versioning and 30 day soft delete are on**,
+because the state file holds the mapping to all fourteen resources and, since
+the provider reads them back, live storage account keys: a bad write with no
+history means importing fourteen resources by hand.
+
+Anybody running Terraform here needs `Storage Blob Data Contributor` on that
+account. Without it `terraform init` fails on the backend, not on the
+resources.
+
+**After migrating, delete the local leftovers.** `terraform init
+-migrate-state` leaves `infra/terraform.tfstate.backup` holding the whole old
+state, keys included. Git ignores it, so it cannot be committed, but it has no
+reason to stay on disk once `terraform state list` returns the fourteen
+resources from the backend.
+
+Losing the state does not lose the resources: the configuration can be pointed
+back at them with `terraform import`, which is how this state was first built.
+The resource IDs follow the pattern
 
 ```
 /subscriptions/<sub>/resourceGroups/rg-dataflow-auditor
