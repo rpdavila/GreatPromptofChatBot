@@ -17,7 +17,7 @@ function readBody(request: IncomingMessage): Promise<string> {
   })
 }
 
-// Serves POST /api/chat and /api/audit from `npm run dev` and `npm run
+// Serves POST /api/chat and /api/audit from `npm run dev` and `vite
 // preview`, so the page talks to its gateway over HTTP exactly as it will on
 // App Service. createServerGateway picks the gateway's parts from the
 // environment; the production process (ADR-0004) is not written yet and will

@@ -6,25 +6,33 @@ import type { CustomDetector } from '../shared/policy'
 export type Detection = { categories: string[]; counts: Record<string, number> }
 export type Detect = (text: string) => Detection
 
-// An IBAN as written: two letters, two check digits, then groups of four,
-// spaced or not. Checked with mod-97 (docs/formats.md section 2), and 15 to
-// 34 characters long once the spaces are gone.
-const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g
-// 13 to 19 digits, spaced or dashed. Checked with Luhn.
-const CARD_NUMBER = /\b\d(?:[ -]?\d){12,18}\b/g
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g
+
+// How a number is written in a message: groups of characters, separated by
+// single spaces (or dashes, for a card). A regular expression alone takes the
+// longest run, which then fails its checksum when a word or a number follows,
+// as in "AT61 1904 3002 3457 3201 EUR" or a card number followed by its CVV.
+// So each run is cut at every group boundary, longest first, and the first
+// cut that passes the checksum is the match.
+type Written = { start: RegExp; char: RegExp; separators: string; min: number; max: number; valid: (compact: string) => boolean }
+
+// Two letters, two check digits, then letters and digits: 15 to 34 in all,
+// checked with mod-97 (docs/formats.md section 2).
+const IBAN: Written = { start: /\b[A-Z]{2}\d{2}/g, char: /[A-Z0-9]/, separators: ' ', min: 15, max: 34, valid: isIban }
+// 13 to 19 digits, checked with Luhn.
+const CARD_NUMBER: Written = { start: /\b\d/g, char: /\d/, separators: ' -', min: 13, max: 19, valid: passesLuhn }
 
 export function createDetector(custom: Record<string, CustomDetector>): Detect {
   const customCounters = Object.entries(custom).map(([name, detector]) => [name, counterFor(detector)] as const)
   return (text) => {
-    const ibans = [...text.matchAll(IBAN)].filter((match) => isIban(match[0]))
+    const ibans = find(text, IBAN)
     // An IBAN's own digit groups can pass Luhn, so they are not read again as
     // a card number.
     let rest = text
-    for (const match of ibans) rest = rest.replace(match[0], ' '.repeat(match[0].length))
+    for (const [start, end] of ibans) rest = rest.slice(0, start) + ' '.repeat(end - start) + rest.slice(end)
     const found: [string, number][] = [
       ['iban', ibans.length],
-      ['card_number', [...rest.matchAll(CARD_NUMBER)].filter((match) => passesLuhn(match[0])).length],
+      ['card_number', find(rest, CARD_NUMBER).length],
       ['email', [...text.matchAll(EMAIL)].length],
       ...customCounters.map(([name, count]) => [name, count(text)] as [string, number]),
     ]
@@ -47,9 +55,45 @@ function counterFor(detector: CustomDetector): (text: string) => number {
   }
 }
 
-function isIban(written: string): boolean {
-  const iban = written.replace(/ /g, '')
-  if (iban.length < 15 || iban.length > 34) return false
+// The [start, end) of each match in the text.
+function find(text: string, written: Written): [number, number][] {
+  const found: [number, number][] = []
+  let free = 0
+  for (const match of text.matchAll(written.start)) {
+    if (match.index < free) continue
+    // The run's characters without separators, and each place a group ends:
+    // [characters so far, position in the text just after the group].
+    let compact = ''
+    const groupEnds: [number, number][] = []
+    let at = match.index
+    while (at < text.length && compact.length < written.max) {
+      if (written.char.test(text[at])) {
+        compact += text[at++]
+        const next = text[at]
+        const continues = next !== undefined && written.char.test(next)
+        // A group ends at a separator or where the word ends, never inside a
+        // word such as "...3000abc".
+        if (!continues && (next === undefined || !/\w/.test(next) || written.separators.includes(next))) {
+          groupEnds.push([compact.length, at])
+        }
+      } else if (written.separators.includes(text[at]) && written.char.test(text[at + 1] ?? '')) {
+        at++
+      } else {
+        break
+      }
+    }
+    for (const [length, end] of groupEnds.reverse()) {
+      if (length >= written.min && written.valid(compact.slice(0, length))) {
+        found.push([match.index, end])
+        free = end
+        break
+      }
+    }
+  }
+  return found
+}
+
+function isIban(iban: string): boolean {
   const rearranged = iban.slice(4) + iban.slice(0, 4)
   let remainder = 0
   for (const char of rearranged) {
@@ -60,8 +104,7 @@ function isIban(written: string): boolean {
   return remainder === 1
 }
 
-function passesLuhn(written: string): boolean {
-  const digits = written.replace(/[ -]/g, '')
+function passesLuhn(digits: string): boolean {
   let sum = 0
   for (let i = 0; i < digits.length; i++) {
     let digit = Number(digits[digits.length - 1 - i])

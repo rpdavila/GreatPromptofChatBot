@@ -22,11 +22,13 @@ export default defineConfig({
   // Each server starts on its own fresh copy of an example log under
   // data/browser-tests/ (gitignored), since the chat writes to it: the tests
   // never depend on this machine's data/events.jsonl or on a tracked sample.
+  // No server is reused: a dev server already running on these ports would
+  // have its own log, and the tests would write into it. Stop it first.
   webServer: [
     {
       command: `${freshLog('samples/events.example.jsonl', 'data/browser-tests/events.jsonl')} && npm run dev`,
       url: 'http://127.0.0.1:4173',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       env: { EVENT_LOG_PATH: 'data/browser-tests/events.jsonl', AZURE_SETTINGS: 'observed' },
     },
     // The day Azure could not be read: the invalid example log and fake
@@ -35,7 +37,7 @@ export default defineConfig({
     {
       command: `${freshLog('samples/events.invalid.example.jsonl', 'data/browser-tests/could-not-run.jsonl')} && npm run dev -- --port 4174 --strictPort`,
       url: 'http://127.0.0.1:4174',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       env: { EVENT_LOG_PATH: 'data/browser-tests/could-not-run.jsonl', AZURE_SETTINGS: 'unreadable' },
     },
   ],

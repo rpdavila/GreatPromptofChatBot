@@ -177,10 +177,12 @@ report files. The front end holds a `Gateway` and cannot tell which
 implementation it has, so part A is built and shown before parts B and C
 exist, and part B replaces the stand-in without the front end changing. The
 page holds `src/ui/http-gateway.ts`, which POSTs to the two endpoints;
-`npm run dev` and `npm run preview` answer them through
+`npm run dev` and `vite preview` answer them through
 `src/server/api-routes.ts` (`vite.config.ts`), so the HTTP leg is already the
 real one. Behind it, `src/server/server-gateway.ts` holds part B; the stand-in
-is no longer served, and only two tests still use it. This
+is no longer served, and only two tests still use it. `vite preview` sets
+`NODE_ENV` to production when it is unset, which refuses the development-only
+staff ID, so it runs as `NODE_ENV=development npx vite preview`. This
 is the same shape ADR-0004 chose for the model client: one narrow interface,
 a real implementation and a fake, with the tests on the fake.
 

@@ -19,6 +19,22 @@ describe('the detectors', () => {
     expect(detect(text)).toStrictEqual({ categories: ['iban'], counts: { iban: 1 } })
   })
 
+  it.each([
+    ['a word', 'Please pay AT61 1904 3002 3457 3201 EUR'],
+    ['a currency after a whole number of groups', 'ES91 2100 0418 4502 0005 1332 EUR'],
+    ['a year', 'Since AT61 1904 3002 3457 3201 2026 we pay'],
+  ])('finds an IBAN followed by %s, which the longest run would fail', (_, text) => {
+    expect(detect(text)).toStrictEqual({ categories: ['iban'], counts: { iban: 1 } })
+  })
+
+  it('counts two IBANs one after the other', () => {
+    expect(detect('DE89370400440532013000 GB82WEST12345698765432').counts).toStrictEqual({ iban: 2 })
+  })
+
+  it('does not find an IBAN that runs on into a word', () => {
+    expect(detect('DE89370400440532013000abc').counts).toStrictEqual({})
+  })
+
   it('does not count an IBAN-shaped string that fails mod-97', () => {
     expect(detect('DE89370400440532013001').counts).toStrictEqual({})
   })
@@ -35,6 +51,10 @@ describe('the detectors', () => {
     ['a dashed card number', '5500-0000-0000-0004'],
   ])('finds %s that passes Luhn', (_, text) => {
     expect(detect(`card ${text} please`)).toStrictEqual({ categories: ['card_number'], counts: { card_number: 1 } })
+  })
+
+  it('finds a card number followed by its CVV', () => {
+    expect(detect('4111 1111 1111 1111 123').counts).toStrictEqual({ card_number: 1 })
   })
 
   it('does not count a number that fails Luhn', () => {

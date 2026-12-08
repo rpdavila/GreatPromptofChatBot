@@ -64,6 +64,8 @@ function devStaffId(env: Record<string, string | undefined>): string {
   return env.DEV_STAFF_ID || 'staff-dev'
 }
 
+// Read once, when the server starts, while the audit reads a policy on each
+// request: a policy edit reaches the chat's detectors after a restart.
 // An audit may run under either policy, so the gateway looks for every
 // category either one names; otherwise a never_send rule could judge a
 // category nobody looked for. The same name defined two ways cannot be both.
