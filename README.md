@@ -82,6 +82,14 @@ Every tracked file, and why it is there:
 │   ├── contract.md                    - the shapes and the two endpoints the parts build against (Step 0)
 │   ├── DEPLOYMENT.md                  - for the agent: putting a project online, when the person wants it (any host)
 │   └── LAB.md                         - a worked example: one app built stage by stage, taken online with Vercel
+├── infra/                             - the demo's Azure resources as Terraform (docs/adr/ADR-0006)
+│   ├── main.tf                        - the fourteen resources, among them the resource group a destroy deletes, the OpenAI account and its deployment, the storage account and its retention rule, the two identities and their roles, and the budget
+│   ├── versions.tf                    - the provider pin, and the remote state backend
+│   ├── variables.tf                   - the only two values not written down here: the subscription and the budget address
+│   ├── outputs.tf                     - the endpoint and the names parts B to D need
+│   ├── terraform.tfvars.example       - copy to terraform.tfvars, which is never committed
+│   ├── .terraform.lock.hcl            - pins the provider, the way package-lock.json pins the dependencies
+│   └── README.md                      - build it, tear it down, and what to know before you do
 ├── samples/                           - example gateway logs (one valid, one invalid), two policy files and three example reports
 ├── src/                               - the application, one folder per part (docs/contract.md section 1)
 │   ├── shared/                        - the contract: the shapes every part builds against
@@ -137,6 +145,12 @@ Three words worth defining once:
 - **Git, Node.js 22.12 or newer, and jq.** Git keeps the history; Node.js runs the
   app and its checks (`.nvmrc`); jq is used by the commit hook (and so by its
   tests in `npm run verify`) and by the review script.
+- **Only for `infra/`: Terraform and the Azure CLI**, plus an Azure account with
+  the subscription the demo runs in. Nothing else in this repository needs
+  them: `npm run verify` and CI never reach Azure, by design
+  (`docs/adr/ADR-0004`), which also puts the one test that does call the real
+  deployment behind `describe.runIf(...)`, for a person to run before the demo.
+  Read `infra/README.md` before running anything there.
 - An AI coding agent: [Claude Code](https://code.claude.com), Codex CLI, or
   similar. The template is written for any of them. Having BOTH Claude Code and
   Codex makes the review independent (one writes, the other reviews); with one
@@ -215,7 +229,11 @@ so the front end can be built before the real gateway exists; `src/auditor/`
 holds the auditor's event reader, policy loader, four checks and report
 builder. `npm run dev` serves the
 page and the two endpoints together (`vite.config.ts`), so the page reaches its
-gateway over HTTP as it will on App Service. `tests/hooks/` holds the tests for
+gateway over HTTP as it will on App Service. `infra/` holds the demo's Azure
+resources as Terraform, so they can be destroyed when the demo is not running
+and rebuilt when it is; its state lives in Azure, not in the repository, and
+`infra/README.md` is the thing to read before running anything there.
+`tests/hooks/` holds the tests for
 the commit guard, the push hook, the verdict reader and the prose-only rule. `docs/LAB.md` is a worked example that builds an app stage by
 stage and takes it online with GitHub and Vercel - a reference, not a plan for
 this project.
