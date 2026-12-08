@@ -4,6 +4,69 @@ Newest first. Written by `/save` at the end of a session, read by `/start` at th
 start of the next one. A claim in here is only as good as the command behind it.
 
 
+## 2026-12-08 - part D, Azure settings, merged
+
+### What changed, and where
+
+- `src/settings/azure-settings.ts` and `tests/settings/azure-settings.test.ts`
+  (23 tests), `@azure/identity` 4.14.1 in `package.json`. Merged as pull
+  request #19, merge commit `b5e79f3`, approved by `alexap120`.
+- `docs/adr/ADR-0005-how-part-d-reads-azure.md`: the rulings behind it.
+
+### Why
+
+Part D was the only part with nothing written. Its brief came out of
+`/grill-me`; every ruling is in ADR-0005. In short: part D returns facts and
+part C judges them, no environment variable is read, and anything Azure does
+not document is could-not-run rather than a guessed number.
+
+### What was verified, and how
+
+- `npm run verify` green on `main` at `b5e79f3`: 168 tests in 10 files, build ok.
+- All four CI jobs green on pull request #19 at `80af9da`.
+- Review: `9308535` logic NO-SHIP (a wrong account name blamed the
+  deployment), `9f4c00d` logic NO-SHIP (a rule covering part of the log read
+  as "never deleted"), `1c3c2ff` and `80af9da` both SHIP. Security SHIP on all
+  four. All `same-tool`. Evidence under `.git/review-evidence/<sha>/`.
+- Every Azure fact (API versions, response shapes, lifecycle rule semantics,
+  the EU region list) was read by the `researcher` agent from Microsoft Learn
+  on 2026-12-08; the sources are cited in the code comments and ADR-0005.
+
+### What was NOT verified, and why not
+
+- **Nothing has run against Azure.** No resource exists. Unknown until a live
+  call: the status for a storage account with no management policy, the format
+  of an account's `location`, and how a prefix that is not a whole container
+  name matches.
+- **Both review passes ran on Claude, which wrote the change.** Codex is still
+  not set up (see the entry below).
+
+### What is unfinished, and what the next step is
+
+1. Part C: turn part D's facts into findings, in the new `Report` shape from
+   pull request #18. `deleteAfterDays: null` is a deviation under every policy.
+2. `docs/contract.md:19` still says `src/settings/` is "Not written yet".
+3. The eight configuration names, agreed with part B when the server is wired.
+4. Before the demo: one live call to settle the 404 question in ADR-0005.
+5. Branch `azure-settings` still exists, locally and on GitHub.
+6. Still open from 2026-12-04: Codex not set up, `docs/PRODUCT_BRIEF.md` vs
+   `docs/project-brief.md`, and this file has no archive split. It is now
+   longer.
+
+### Shortcuts added this session
+
+None. No check was weakened, and no `--no-verify` was used.
+
+### Anything that surprised me
+
+- A rebase onto `main` would have needed a force-push, which
+  `.claude/settings.json` denies. Merging `main` into the branch did the same
+  job without one.
+- Both NO-SHIP findings were the same kind of mistake: a reason or a fact that
+  sounds right but names the wrong thing. The tests passed both times: the
+  first set up a combination Azure cannot produce, the second asserted the
+  wrong answer.
+
 ## 2026-12-04 (third) - the work log entry reviewed and merged
 
 A short session with one job: get the previous session's note onto `main`. It
