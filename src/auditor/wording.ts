@@ -74,7 +74,7 @@ export function deploymentRecommendation(label: DeploymentType | null, allowed: 
   if (allowed.length === 0) {
     return label === null
       ? `Move the deployment to ${oneOf(DEPLOYMENT_TYPES)}, and add that type to allowed_deployment_types if the company decides to`
-      : "Add the deployment's type to allowed_deployment_types if the company decides to"
+      : `Add ${label} to allowed_deployment_types if the company decides to`
   }
   const move = `Move the deployment to ${oneOf(allowed)}`
   return label === null ? move : `${move}, or add ${label} to allowed_deployment_types if the company decides to`

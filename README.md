@@ -99,7 +99,7 @@ Every tracked file, and why it is there:
 │   │   ├── deployment-types.ts        - the allowed_deployment_types check, from part D's facts
 │   │   ├── log-retention.ts           - the max_log_retention_days check, from part D's facts
 │   │   ├── wording.ts                 - every sentence a finding, a warning or a could-not-run reason carries
-│   │   └── report-builder.ts          - policy, event log and period in, the Report out
+│   │   └── report-builder.ts          - policy, event log, period and Azure settings in, the Report out
 │   ├── settings/azure-settings.ts     - part D: reads the deployment type and the event log retention from Azure
 │   ├── server/api-routes.ts           - the two endpoints as one function, for the dev server and the production process
 │   ├── main.tsx                       - starts the page with the HTTP gateway client
