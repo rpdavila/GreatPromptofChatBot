@@ -30,7 +30,8 @@ not document is could-not-run rather than a guessed number.
   four. All `same-tool`. Evidence under `.git/review-evidence/<sha>/`.
 - Every Azure fact (API versions, response shapes, lifecycle rule semantics,
   the EU region list) was read by the `researcher` agent from Microsoft Learn
-  on 2026-12-08; the sources are cited in the code comments and ADR-0005.
+  on 2026-12-08. The code links the regions list and the lifecycle rule
+  structure page; the other sources are named, not linked, in ADR-0005.
 
 ### What was NOT verified, and why not
 
