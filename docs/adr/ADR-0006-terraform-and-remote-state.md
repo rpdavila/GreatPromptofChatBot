@@ -26,7 +26,7 @@ exists is kept.
 
 ### The resources are managed by Terraform, in `infra/`
 
-The fourteen resources ADR-0004 describes are declared in `infra/*.tf` and
+The resources ADR-0004 describes are declared in `infra/*.tf` and
 managed with `terraform plan`, `apply` and `destroy`. Written against Terraform
 1.15.8 and the `azurerm` provider 4.81.0, pinned by `infra/.terraform.lock.hcl`.
 
@@ -78,9 +78,9 @@ connection strings anywhere"; an account with shared key access on has a key to
 leak whether or not anybody uses it.
 
 **Blob versioning is on, with 30 day soft delete.** The state file holds the
-mapping to all fourteen resources and, because the provider reads them back,
+mapping to every resource and, because the provider reads them back,
 live storage account keys and connection strings. A bad write with no history
-means re-importing fourteen resources by hand.
+means re-importing them all by hand.
 
 Nothing about the state goes into git. `.gitignore` excludes the state file,
 its backups, `terraform.tfvars` and saved plan files under the three names
@@ -103,7 +103,7 @@ Two resources created once and documented is the smaller cost.
 - **Leave the state in a local file.** What existed before this ADR, and
   rejected once the backend question was asked at all: it lives on one machine,
   it is not backed up, and it holds live keys. Losing it does not lose the
-  resources, but it does mean re-importing fourteen of them by hand.
+  resources, but it does mean re-importing them all by hand.
 - **A shell script of `az` commands to destroy and recreate.** Simpler, no state
   file to protect, no provider to pin. Rejected because it answers only half the
   ask: it can tear down and build, but it cannot say what currently exists or
@@ -162,8 +162,10 @@ Two resources created once and documented is the smaller cost.
 
 Observed on 2026-12-08, in this subscription, not recalled:
 
-- **The fourteen resources.** `terraform plan -destroy` lists fourteen and
-  nothing else; all fourteen were imported, each returning success.
+- **The resources, fourteen at the time.** `terraform plan -destroy` listed
+  fourteen and nothing else; all fourteen were imported, each returning
+  success. ADR-0007 later added the App Service plan and web app, so the count
+  is no longer fourteen; the import evidence is unchanged.
 - **`terraform plan` reported exactly one change**, `min_tls_version` `TLS1_0`
   to `TLS1_2`, and nothing more. It was applied from a saved plan later the
   same day: `0 added, 1 changed, 0 destroyed`, the account now reports
@@ -180,7 +182,7 @@ Observed on 2026-12-08, in this subscription, not recalled:
 - **The migration happened and the backend works.** `terraform init
   -migrate-state` acquired and released a state lock against the blob,
   `dataflow-auditor.tfstate` is listed in the container at 33350 bytes,
-  `terraform state list` returns fourteen resources from it, and a `plan` run
+  `terraform state list` returned fourteen resources from it, and a `plan` run
   against the remote state reported, at that point, the single TLS difference
   and nothing else. That difference has since been applied; `plan` now reports
   no changes.

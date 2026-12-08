@@ -231,3 +231,75 @@ resource "azurerm_consumption_budget_resource_group" "main" {
     contact_emails = var.budget_contact_emails
   }
 }
+
+# The host ADR-0004 chose: one App Service, Linux, Node, serving the built page
+# and both endpoints from a single process, so there is one resource, one URL
+# and one deploy.
+resource "azurerm_service_plan" "app" {
+  name                = "plan-dataflow-auditor"
+  resource_group_name = azurerm_resource_group.main.name
+  os_type             = "Linux"
+
+  # The one resource not in germanywestcentral, and not by preference: this
+  # subscription has an App Service instance quota of zero there, for B1 and
+  # for F1 alike, so nothing can be created. The same request in westeurope
+  # succeeds. ADR-0007 records it, including that no policy rule reads this
+  # location, so no report changes. shop-ai stays in Germany, which is what the
+  # data_zone_eu label rests on.
+  location = "westeurope"
+
+  # B1 rather than the free tier, and the reason is the failure mode, not the
+  # features. F1 allows 60 CPU minutes and 165 MB of traffic a day, and when
+  # either runs out Azure stops the app and answers every request with 403
+  # until midnight UTC. For a demo several people are clicking through, that is
+  # a site that dies mid-session with no way to bring it back. B1 also has
+  # Always On, so the first visitor after a quiet spell does not wait for a
+  # cold start. It is the one resource here that bills whether or not anybody
+  # uses it: see README.md.
+  sku_name = "B1"
+
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}
+
+resource "azurerm_linux_web_app" "app" {
+  # Global across azurewebsites.net, so it is checked before it is created.
+  name                = "dataflow-auditor"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_service_plan.app.location
+  service_plan_id     = azurerm_service_plan.app.id
+  https_only          = true
+
+  # Both identities, because one App Service carries both and each module asks
+  # for its own by client ID. ADR-0004: a credential built without naming one
+  # falls back to AZURE_CLIENT_ID, and the auditor would borrow the gateway's
+  # write access to the log it audits.
+  identity {
+    type = "UserAssigned"
+    identity_ids = [
+      azurerm_user_assigned_identity.gateway.id,
+      azurerm_user_assigned_identity.auditor.id,
+    ]
+  }
+
+  site_config {
+    always_on           = true
+    app_command_line    = "npm start"
+    ftps_state          = "Disabled"
+    minimum_tls_version = "1.2"
+
+    application_stack {
+      node_version = "22-lts"
+    }
+  }
+
+  # No app_settings here on purpose. The names the parts read their
+  # configuration from are a seam between part B and part D, and ADR-0004 says
+  # they are agreed with Step 0's contract rather than invented by whoever
+  # writes the file first. Part B adds them when it needs them.
+
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}

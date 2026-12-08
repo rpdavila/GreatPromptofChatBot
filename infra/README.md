@@ -26,7 +26,7 @@ terraform init
 address the budget alert emails, neither of which belongs in the repository.
 
 **There is nothing extra to do on a second machine.** State is shared, so
-`terraform init` attaches to the state that already describes the fourteen
+`terraform init` attaches to the state that already describes the
 resources; it does not start empty and nothing needs importing. What `init`
 does need is `Storage Blob Data Contributor` on `stdataflowauditortfstate`,
 without which it fails on the backend rather than on the resources. The import
@@ -56,6 +56,21 @@ claimable by anybody across `*.openai.azure.com`, so if the rebuild did not get
 `shop-ai` back, the name may now belong to a stranger, and a gateway still
 pointed at the old endpoint would send prompt text and a bearer token to a host
 somebody else owns.
+
+## The App Service, and the one bill that runs on its own
+
+The site is `https://dataflow-auditor.azurewebsites.net`. The plan is `B1`, and
+it is **the only resource here that costs money whether or not anybody uses
+it**: roughly thirteen euro a month, where the Azure OpenAI account is metered
+per token and the storage costs cents. When the demo is over it is the thing
+worth removing, and `terraform destroy` is how.
+
+It is also **the one resource not in `germanywestcentral`**. This subscription
+has an App Service instance quota of zero there, for `B1` and for the free tier
+alike, so nothing can be created; `westeurope` has quota and works. No policy
+rule reads this location, so no report changes, and `shop-ai` stays in Germany.
+`docs/adr/ADR-0007-app-service-in-west-europe.md` records it, including how to
+move back if the quota is ever granted.
 
 ## Tear down
 
@@ -119,9 +134,9 @@ access is off**, so the account has no key to leak and no connection string to
 paste, which is what ADR-0004 asks for; that is also why the role assignment is
 required before the container can be created, and why the backend sets
 `use_azuread_auth = true`. **Versioning and 30 day soft delete are on**,
-because the state file holds the mapping to all fourteen resources and, since
+because the state file holds the mapping to every resource and, since
 the provider reads them back, live storage account keys: a bad write with no
-history means importing fourteen resources by hand.
+history means importing them all by hand.
 
 Anybody running Terraform here needs `Storage Blob Data Contributor` on that
 account. Without it `terraform init` fails on the backend, not on the
@@ -130,8 +145,8 @@ resources.
 **After migrating, delete the local leftovers.** `terraform init
 -migrate-state` leaves `infra/terraform.tfstate.backup` holding the whole old
 state, keys included. Git ignores it, so it cannot be committed, but it has no
-reason to stay on disk once `terraform state list` returns the fourteen
-resources from the backend.
+reason to stay on disk once `terraform state list` returns the resources
+from the backend.
 
 Losing the state does not lose the resources: the configuration can be pointed
 back at them with `terraform import`, which is how this state was first built.
@@ -157,14 +172,15 @@ path, and the call then fails without naming the scope or the cause.
 
 ## What this does not manage
 
-- **The App Service and its built-in authentication.** Part B's endpoints do
-  not exist yet, so there is nothing to deploy to them. ADR-0004 decides both;
-  they belong here once there is an application to put on them.
+- **The App Service's built-in authentication.** The plan and the web app are
+  declared here; Easy Auth is not, so **the URL is open until somebody turns it
+  on**. ADR-0004 decides what it should be: require authentication, Microsoft
+  Entra, issuer tenant only.
 
-  **Until they are declared here, `terraform destroy` still deletes them.** It
-  removes `rg-dataflow-auditor`, and deleting a resource group takes everything
-  inside it, including resources Terraform has never heard of. Anything created
-  in that group by hand goes on teardown day without appearing in the plan.
+  **`terraform destroy` deletes more than this directory declares.** It removes
+  `rg-dataflow-auditor`, and deleting a resource group takes everything inside
+  it, including resources Terraform has never heard of. Anything created in
+  that group by hand goes on teardown day without appearing in the plan.
 - **The `created-on` tag.** Something outside Terraform writes it on every
   resource created in this subscription: all eight resource groups carry one,
   including several created months before this directory existed, and the only

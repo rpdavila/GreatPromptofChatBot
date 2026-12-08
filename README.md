@@ -84,7 +84,7 @@ Every tracked file, and why it is there:
 │   ├── DEPLOYMENT.md                  - for the agent: putting a project online, when the person wants it (any host)
 │   └── LAB.md                         - a worked example: one app built stage by stage, taken online with Vercel
 ├── infra/                             - the demo's Azure resources as Terraform (docs/adr/ADR-0006)
-│   ├── main.tf                        - the fourteen resources, among them the resource group a destroy deletes, the OpenAI account and its deployment, the storage account and its retention rule, the two identities and their roles, and the budget
+│   ├── main.tf                        - every Azure resource the demo runs on, among them the resource group a destroy deletes, the OpenAI account and its deployment, the storage account and its retention rule, the identities and their roles, the App Service, and the budget
 │   ├── versions.tf                    - the provider pin, and the remote state backend
 │   ├── variables.tf                   - the only two values not written down here: the subscription and the budget address
 │   ├── outputs.tf                     - the endpoint and the names parts B to D need

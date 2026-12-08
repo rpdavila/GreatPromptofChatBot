@@ -30,3 +30,8 @@ output "deployment_name" {
   description = "The deployment the gateway sends to, which part D reads to know what to check."
   value       = azurerm_cognitive_deployment.chat.name
 }
+
+output "app_url" {
+  description = "Where the demo is served. Check it answers after a deploy, rather than trusting the deploy."
+  value       = "https://${azurerm_linux_web_app.app.default_hostname}"
+}
