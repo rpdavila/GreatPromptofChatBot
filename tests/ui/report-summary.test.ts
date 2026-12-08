@@ -9,6 +9,7 @@ const EMPTY: AuditedReport = {
   status: 'audited',
   schema_version: 1,
   company: 'Musterhandel GmbH (fictional)',
+  warnings: [],
   period: { from: '2026-11-01T00:00:00Z', to: '2026-12-03T00:00:00Z' },
   events_examined: 0,
   unreadable_events: NONE_UNREADABLE,
@@ -60,8 +61,8 @@ describe('what was examined', () => {
     [0, 0, '0 requests examined, every line readable'],
     [1, 0, '1 request examined, every line readable'],
     [7, 0, '7 requests examined, every line readable'],
-    [1, 1, '1 request examined, 1 line could not be read'],
-    [1, 2, '1 request examined, 2 lines could not be read'],
+    [1, 1, '1 request examined, 1 line in the event log could not be read'],
+    [1, 2, '1 request examined, 2 lines in the event log could not be read'],
   ])('counts %i events and %i unreadable lines', (events, unreadable, expected) => {
     const counts = { ...NONE_UNREADABLE, broken_json: unreadable }
     expect(examinedOf(reportWith({ events_examined: events, unreadable_events: counts }))).toBe(expected)
@@ -70,7 +71,7 @@ describe('what was examined', () => {
   it('adds the unreadable lines up across every reason', () => {
     const counts: UnreadableCounts = { broken_json: 1, unsupported_version: 2, missing_or_wrong_field: 3, unexpected_field: 4 }
     expect(examinedOf(reportWith({ events_examined: 1, unreadable_events: counts }))).toBe(
-      '1 request examined, 10 lines could not be read',
+      '1 request examined, 10 lines in the event log could not be read',
     )
   })
 })

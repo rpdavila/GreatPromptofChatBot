@@ -47,6 +47,21 @@ export function ReportView({
         <p className="report-count">{findingsOf(report)}</p>
       </header>
 
+      {/* Directly under the headline, so a "No deviation found" over a period
+          with no readable events, or under an empty rule list, is never read
+          as a clean result. */}
+      {report.warnings.length > 0 && (
+        <ul className="report-warnings" aria-label="Warnings">
+          {report.warnings.map((warning) => (
+            <li key={warning} className="notice notice-warning">
+              {/* A visible word, so a warning does not depend on colour or on
+                  a screen reader announcing the list's label. */}
+              <strong>Warning:</strong> {warning}
+            </li>
+          ))}
+        </ul>
+      )}
+
       {/* Every report carries it, findings or none, so a short report is not
           read as "we looked everywhere". */}
       <p className="notice notice-scope">{UNSEEN_TRAFFIC_NOTICE}</p>

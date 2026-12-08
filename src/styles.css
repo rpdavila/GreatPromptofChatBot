@@ -85,7 +85,8 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
 .report-count { margin: 0; font-size: 1.15rem; font-weight: 600; }
 
 .notice { border-left: 4px solid var(--line); padding: .6rem 1rem; margin: 1rem 0; color: var(--muted); line-height: 1.55; }
-.notice-legal { border-left-color: var(--high); color: var(--ink); font-weight: 600; }
+.report-warnings { list-style: none; padding: 0; margin: 1rem 0; }
+.notice-legal, .notice-warning { border-left-color: var(--high); color: var(--ink); font-weight: 600; }
 
 .findings { list-style: none; padding: 0; margin: 1.5rem 0 0; }
 .finding { border-top: 1px solid var(--line); padding: 1.1rem 0; }

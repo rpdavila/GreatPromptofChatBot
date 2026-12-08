@@ -27,6 +27,11 @@ function readReport(name: string): AuditedReport {
   expect(report.status).toBe('audited')
   expect(report.schema_version).toBe(1)
   expect(report.company).toBeTypeOf('string')
+  expect(Array.isArray(report.warnings)).toBe(true)
+  for (const warning of report.warnings) {
+    expect(warning).toBeTypeOf('string')
+    expect(warning).not.toBe('')
+  }
   expect(report.period.from).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
   expect(report.period.to).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
   expect(Number.isInteger(report.events_examined)).toBe(true)

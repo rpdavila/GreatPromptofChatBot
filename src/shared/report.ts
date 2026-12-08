@@ -58,9 +58,13 @@ export type Report =
       status: 'audited'
       schema_version: 1
       company: string
+      // Sentences shown at the top of the report, under its headline, for
+      // what would otherwise be misread: a period with no readable events, or
+      // an empty rule list in the policy. Empty when there is nothing to warn of.
+      warnings: string[]
       period: { from: string; to: string }
-      events_examined: number            // events that were readable
-      unreadable_events: UnreadableCounts
+      events_examined: number            // readable events within the period
+      unreadable_events: UnreadableCounts // across the whole log: an unreadable line has no time to filter by
       checks_run: Rule[]                 // every check that ran, with or without findings
       findings: Finding[]                // one list, sorted high before medium before low
       checks_that_could_not_run: CouldNotRun[]
