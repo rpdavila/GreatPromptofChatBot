@@ -6,6 +6,8 @@ import { checkNeverSend } from '../../src/auditor/never-send'
 import { loadPolicy } from '../../src/auditor/policy-loader'
 import { buildReport } from '../../src/auditor/report-builder'
 import { createStandInGateway } from '../../src/gateway/stand-in'
+import { readAzureSettings } from '../../src/settings/azure-settings'
+import type { ArmGet, AzureSettingsTarget } from '../../src/settings/azure-settings'
 import type { PolicyName } from '../../src/shared/api'
 import type { AzureSettings } from '../../src/shared/azure-settings'
 import { PRIORITIES, RULES } from '../../src/shared/policy'
@@ -180,20 +182,23 @@ describe('the example reports against the event logs they are taken from', () =>
     expect(built).toStrictEqual(example)
   })
 
-  // The day the role assignment was wrong: part D's own reasons for a 403 on
-  // each read, as src/settings/azure-settings.ts words them.
-  it('report.could-not-run.example.json is exactly what the report builder gives when part D could not read Azure', () => {
+  // The day the role assignment was wrong. The reasons come from part D itself,
+  // answered 403 on every read, rather than retyped here, so rewording them in
+  // src/settings/azure-settings.ts fails this test until the example follows.
+  it('report.could-not-run.example.json is exactly what the report builder gives when Azure answers 403', async () => {
     const example = readReport('report.could-not-run.example.json')
-    const settings: AzureSettings = {
-      deployment: {
-        ok: false,
-        reason: 'The Azure OpenAI deployment settings could not be read: the auditor identity has no Reader role on the Azure OpenAI resource (403)',
-      },
-      retention: {
-        ok: false,
-        reason: "The storage account's management policy could not be read: the auditor identity has no Reader role on the storage account (403)",
-      },
+    const forbidden: ArmGet = () => Promise.resolve(new Response(null, { status: 403 }))
+    const target: AzureSettingsTarget = {
+      auditorClientId: 'auditor',
+      subscriptionId: 'sub',
+      resourceGroup: 'rg',
+      openAiAccount: 'shop-ai',
+      deployment: 'chat',
+      storageAccount: 'shoplogs',
+      eventLogPrefix: 'events/',
+      eventBlobType: 'appendBlob',
     }
+    const settings = await readAzureSettings(target, forbidden)
     const built = buildReport(sample('policy.strict.yaml'), sample('events.invalid.example.jsonl'), example.period, settings)
     expect(built).toStrictEqual(example)
   })

@@ -77,10 +77,10 @@ describe('checkDeploymentTypes', () => {
   })
 
   describe('with an empty allowed_deployment_types', () => {
-    it('reports any deployment and recommends adding its type', () => {
+    it('reports any deployment and recommends adding its type, by name', () => {
       const result = checkDeploymentTypes(read(GLOBAL), policy({ allowed_deployment_types: [] }))
       expect(result.ran && result.findings.map((finding) => [finding.value, finding.recommendation])).toStrictEqual([
-        ['[]', "Add the deployment's type to allowed_deployment_types if the company decides to"],
+        ['[]', 'Add global to allowed_deployment_types if the company decides to'],
       ])
     })
 
