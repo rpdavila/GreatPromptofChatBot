@@ -19,7 +19,7 @@ function readBody(request: IncomingMessage): Promise<string> {
 // Serves POST /api/chat and /api/audit from `npm run dev` and `npm run
 // preview`, so the page talks to its gateway over HTTP exactly as it will on
 // App Service. The stand-in answers until part B exists; the production
-// process (ADR-0004) is not written yet and will call the same handleApi.
+// process is src/server/main.ts, which calls the same handleApi.
 function api(): Plugin {
   const gateway = createStandInGateway()
   const middleware: Connect.NextHandleFunction = (request, response, next) => {

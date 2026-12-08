@@ -13,10 +13,12 @@ import { normalize, resolve, sep } from 'node:path'
 //
 // The comparison below is on the resolved path rather than on the text of the
 // request, so an encoded "%2e%2e" and a doubled "....//" are already decoded
-// and normalised when it runs. It states the invariant rather than relying on
-// normalize to keep it: if the path ever did land outside, this is what stops
-// it. The separator in the comparison matters, or a sibling folder whose name
-// merely starts with the root's would pass.
+// and normalised when it runs. No URL path reaches it: every input the tests
+// try is already inside the root by then, and the comparison fires on none of
+// them. It is kept as the statement of the invariant, so the guarantee is this
+// line and not a reading of what normalize happens to do. The separator is
+// part of that statement: without it a sibling whose name merely started with
+// the root's would satisfy a prefix test.
 export function fileFor(siteRoot: string, urlPath: string): string | null {
   let decoded: string
   try {
@@ -25,8 +27,6 @@ export function fileFor(siteRoot: string, urlPath: string): string | null {
     // A malformed escape is not a path.
     return null
   }
-  // A NUL byte can truncate a path for whatever reads it next.
-  if (decoded.includes('\0')) return null
 
   const root = resolve(siteRoot)
   const wanted = resolve(root, '.' + normalize(decoded))

@@ -10,9 +10,10 @@ it. `docs/project-brief.md` is the brief, `docs/formats.md` defines the
 **What runs today:** the front end, talking over HTTP to `/api/chat` and
 `/api/audit`, which a stand-in answers from the example reports; the auditor's
 event reader, policy loader, four checks and report builder; and part D's reader
-for the Azure settings. The real gateway (part B), which will call the reader
-and the builder from `/api/audit`, and the production server are not written
-yet. Around them is the way of working: the rules the agent reads, the
+for the Azure settings; and the process that serves all of it, so `npm start`
+runs the built page and both endpoints together as App Service will. The real
+gateway (part B), which will call the reader and the builder from
+`/api/audit`, is not written yet. Around them is the way of working: the rules the agent reads, the
 review passes that check its work, the commands that verify every change, and
 the automation that runs them.
 
@@ -109,7 +110,10 @@ Every tracked file, and why it is there:
 │   │   ├── wording.ts                 - every sentence a finding, a warning or a could-not-run reason carries
 │   │   └── report-builder.ts          - policy, event log, period and Azure settings in, the Report out
 │   ├── settings/azure-settings.ts     - part D: reads the deployment type and the event log retention from Azure
-│   ├── server/api-routes.ts           - the two endpoints as one function, for the dev server and the production process
+│   ├── server/                        - what serves the app
+│   │   ├── api-routes.ts              - the two endpoints as one function, for the dev server and the production process
+│   │   ├── main.ts                    - the production process: serves dist/ and routes /api/* through api-routes (npm start)
+│   │   └── site-files.ts              - a URL path to a file path, never outside dist/
 │   ├── main.tsx                       - starts the page with the HTTP gateway client
 │   ├── ui/                            - part A, the front end: chat tab, auditor tab, report view, HTTP client
 │   └── styles.css
@@ -117,7 +121,7 @@ Every tracked file, and why it is there:
 │   ├── shared/contract.test.ts        - the example reports against the shapes, the policies, the event reader, the checks and the report builder
 │   ├── auditor/                       - the event reader, the policy loader, the four checks and the report builder
 │   ├── settings/                      - part D against recorded Azure answers
-│   ├── server/                        - the endpoints: status codes, bad requests, errors
+│   ├── server/                        - the endpoints (status codes, bad requests, errors) and the URL-to-file mapping
 │   ├── ui/                            - the front end: unit tests, and *.browser.test.ts in a real browser over HTTP
 │   └── hooks/                         - fixtures for the commit guard, the push hook, the verdict reader and the Codex reminder; keep them
 ├── index.html, vite.config.ts         - Vite app shell
@@ -229,7 +233,10 @@ so the front end can be built before the real gateway exists; `src/auditor/`
 holds the auditor's event reader, policy loader, four checks and report
 builder. `npm run dev` serves the
 page and the two endpoints together (`vite.config.ts`), so the page reaches its
-gateway over HTTP as it will on App Service. `infra/` holds the demo's Azure
+gateway over HTTP as it will on App Service. `npm run build` then writes the
+page to `dist/` and the server to `dist-server/`, and `npm start` runs that
+server: the same two endpoints through the same `handleApi`, which is what
+App Service runs. Neither folder is committed. `infra/` holds the demo's Azure
 resources as Terraform, so they can be destroyed when the demo is not running
 and rebuilt when it is; its state lives in Azure, not in the repository, and
 `infra/README.md` is the thing to read before running anything there.

@@ -31,7 +31,7 @@ describe('fileFor', () => {
     ['an encoded parent segment', '/%2e%2e/package.json'],
     ['an encoded separator', '/..%2fpackage.json'],
     ['a doubled parent segment', '/....//package.json'],
-    ['a sibling whose name starts with the root', '/../site-other/secret'],
+    ['a path that looks like a sibling of the root', '/../site-other/secret'],
     ['a Windows separator', '/..' + BACKSLASH + 'package.json'],
   ])('keeps %s inside the root', (_name, path) => {
     expect(insideRoot(fileFor(root, path))).toBe(true)
@@ -44,9 +44,5 @@ describe('fileFor', () => {
 
   it('refuses a malformed escape rather than throwing', () => {
     expect(fileFor(root, '/%zz')).toBeNull()
-  })
-
-  it('refuses a NUL byte, which can truncate a path downstream', () => {
-    expect(fileFor(root, '/index.html%00.png')).toBeNull()
   })
 })

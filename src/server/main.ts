@@ -58,14 +58,20 @@ const gateway = createStandInGateway()
 
 const server = createServer((request, response) => {
   void (async () => {
-    const path = (request.url ?? '/').split('?')[0] ?? '/'
+    const path = (request.url ?? '/').split('?')[0]
 
-    const reply = await handleApi(gateway, request.method ?? '', path, await readRequestBody(request))
-    if (reply) {
-      response.statusCode = reply.status
-      response.setHeader('Content-Type', 'application/json')
-      response.end(JSON.stringify(reply.body))
-      return
+    // The body is read only once the path is known to be an API route, which
+    // is what the dev server does (vite.config.ts): a POST to a page or to an
+    // asset is not accumulated into a string and then thrown away.
+    if (path.startsWith('/api/')) {
+      const body = await readRequestBody(request)
+      const reply = await handleApi(gateway, request.method ?? '', path, body)
+      if (reply) {
+        response.statusCode = reply.status
+        response.setHeader('Content-Type', 'application/json')
+        response.end(JSON.stringify(reply.body))
+        return
+      }
     }
 
     const file = fileFor(siteRoot, path)
