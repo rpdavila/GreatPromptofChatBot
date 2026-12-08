@@ -109,9 +109,11 @@ async function readDeployment(target: AzureSettingsTarget, get: ArmGet): Promise
     getJson(get, `${account}?api-version=${COGNITIVE_SERVICES_API}`),
   ])
 
+  // The account first: the deployment sits under it, so a wrong account name
+  // or resource group fails both, and only the account's reason is the cause.
   for (const [answer, what] of [
+    [accountAnswer, `no Azure OpenAI resource named ${target.openAiAccount} was found in ${target.resourceGroup}`],
     [deploymentAnswer, `no deployment named ${target.deployment} was found on ${target.openAiAccount}`],
-    [accountAnswer, `no Azure OpenAI resource named ${target.openAiAccount} was found`],
   ] as const) {
     if (!('status' in answer)) return failed(DEPLOYMENT_READ, answer.reason)
     if (answer.status === 403) {
@@ -158,7 +160,7 @@ async function readRetention(target: AzureSettingsTarget, get: ArmGet): Promise<
   if (answer.status === 404) {
     return failed(
       RETENTION_READ,
-      `Azure found no management policy for ${target.storageAccount} (404). Either the account has no lifecycle rule, so the event log is never deleted, or the account name is wrong`,
+      `Azure found no management policy for ${target.storageAccount} (404). Either the account has no lifecycle rule, so the event log is never deleted, or the storage account, resource group or subscription is named wrongly`,
     )
   }
   if (answer.status !== 200) return failed(RETENTION_READ, `Azure answered ${answer.status}`)

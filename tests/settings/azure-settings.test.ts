@@ -93,7 +93,11 @@ describe('readAzureSettings: deployment', () => {
   it('names what was not found on a 404', async () => {
     const missingDeployment = await readAzureSettings(TARGET, azure({ ...withRules(), [DEPLOYMENT_PATH]: { status: 404 } }))
     expect(missingDeployment.deployment).toMatchObject({ ok: false, reason: expect.stringContaining('no deployment named chat') })
-    const missingAccount = await readAzureSettings(TARGET, azure({ ...withRules(), [ACCOUNT_PATH]: { status: 404 } }))
+    // A missing account fails the deployment under it too, as Azure would.
+    const missingAccount = await readAzureSettings(
+      TARGET,
+      azure({ ...withRules(), [ACCOUNT_PATH]: { status: 404 }, [DEPLOYMENT_PATH]: { status: 404 } }),
+    )
     expect(missingAccount.deployment).toMatchObject({ ok: false, reason: expect.stringContaining('no Azure OpenAI resource named shop-ai') })
   })
 
@@ -179,7 +183,7 @@ describe('readAzureSettings: retention', () => {
 
   it('could not run on a 404, naming both explanations', async () => {
     const result = await retention({ ...withRules(), [POLICY_PATH]: { status: 404 } })
-    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining('never deleted, or the account name is wrong') })
+    expect(result).toMatchObject({ ok: false, reason: expect.stringContaining('never deleted, or the storage account, resource group or subscription is named wrongly') })
   })
 
   it('names the missing Reader role on a 403', async () => {
