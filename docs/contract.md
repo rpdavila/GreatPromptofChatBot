@@ -50,9 +50,15 @@ produce it for real.
 A `Report` is one of two kinds, told apart by `status`. An `audited` report
 is the one above; it names every check that ran in `checks_run`, with or
 without findings, so between `checks_run` and `checks_that_could_not_run`
-each rule appears once. Its `unreadable_events` counts the unreadable lines
-per reason, the same four reasons the event reader counts
-(`src/auditor/event-reader.ts`). A `policy_invalid` report means no audit
+each rule appears once. Its `events_examined` counts the readable events
+within the period. Its `unreadable_events` counts the unreadable lines per
+reason, the same four reasons the event reader counts
+(`src/auditor/event-reader.ts`), across the whole log it was given: a line
+that could not be read has no time, so it cannot be placed in a period. Its
+`warnings` are sentences shown at the top of the report, for what would
+otherwise be misread as a clean result: a period with no readable events, or
+an empty `never_send` or `approved_destinations` in the policy. The list is
+empty when there is nothing to warn of. A `policy_invalid` report means no audit
 ran: it carries only `policy_problems`, every problem the policy loader
 found. The three example files are all `audited`.
 

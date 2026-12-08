@@ -9,6 +9,7 @@ const EMPTY: AuditedReport = {
   status: 'audited',
   schema_version: 1,
   company: 'Musterhandel GmbH (fictional)',
+  warnings: [],
   period: { from: '2026-11-01T00:00:00Z', to: '2026-12-03T00:00:00Z' },
   events_examined: 0,
   unreadable_events: NONE_UNREADABLE,
