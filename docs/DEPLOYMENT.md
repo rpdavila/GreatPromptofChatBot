@@ -217,9 +217,48 @@ az rest --method put \
                               "thresholdType": "Actual", "contactEmails": [ "<you@example.com>" ] } } } }
 ```
 
+### Deploying the app
+
+What ran on 2026-12-08, after `infra/` created the App Service and its sign-in.
+The package carries no `node_modules`: `dist-server/main.js` is bundled and
+imports only Node built-ins, so App Service is told not to build.
+
+```bash
+npm run build          # writes dist/ (the page) and dist-server/ (the server)
+# zip package.json, dist/ and dist-server/ with those paths at the zip root
+az webapp config appsettings set -g rg-dataflow-auditor -n dataflow-auditor   --settings SCM_DO_BUILD_DURING_DEPLOYMENT=false
+az webapp deploy --resource-group rg-dataflow-auditor --name dataflow-auditor   --src-path app.zip --type zip
+```
+
+**`az webapp deploy` reported failure and the deploy had in fact worked.** It
+waits ten minutes for the site to start, and the first cold start took longer
+than that, so the command printed "Deployment failed because the site failed to
+start within 10 mins" while the container came up a minute later. Check the
+site before believing the command:
+
+```bash
+az webapp log startup show -n dataflow-auditor -g rg-dataflow-auditor
+curl -s -o /dev/null -w '%{http_code}
+' https://dataflow-auditor.azurewebsites.net/
+```
+
+The log's own `outcome` field says `success`, and the stream carries
+`node dist-server/main.js` then `listening on 8080`.
+
+**Checking the sign-in needs two requests, not one.** An anonymous request
+answers `401` with no body, which looks like a failure and is the sign-in
+working. Only a request that looks like a browser gets the redirect:
+
+```bash
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}
+'   -H 'Accept: text/html' https://dataflow-auditor.azurewebsites.net/
+# 302 https://login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize?...
+```
+
 ### What is not done
 
-- **No App Service, no Easy Auth, no deploy.** Nothing to deploy yet.
+- **Nobody has completed a sign-in.** The redirect to Microsoft is observed;
+  what happens after a password is typed is not.
 - **No inference call has been made.** The deployment reports `Succeeded`; that
   it answers is not yet observed. ADR-0004 puts that probe behind
   `describe.runIf(...)`, run by a person before the demo.

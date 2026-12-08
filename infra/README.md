@@ -22,8 +22,10 @@ cp terraform.tfvars.example terraform.tfvars   # then fill it in
 terraform init
 ```
 
-`terraform.tfvars` is not committed. It holds the subscription ID and the
-address the budget alert emails, neither of which belongs in the repository.
+`terraform.tfvars` is not committed. It holds four values, none of which
+belongs in the repository: the subscription ID, the address the budget alert
+emails, and the `auth_client_id` and `tenant_id` the sign-in uses.
+`terraform.tfvars.example` lists all four.
 
 **There is nothing extra to do on a second machine.** State is shared, so
 `terraform init` attaches to the state that already describes the
@@ -42,8 +44,19 @@ budget carries.
 ```bash
 terraform plan     # read it
 terraform apply
-terraform output   # the endpoint, the two client IDs, and the names parts B to D need
+terraform output   # app_url, the endpoint, the client IDs, the names parts B to D need
 ```
+
+**After a rebuild, set the sign-in secret again before anybody tries the URL.**
+`terraform destroy` removes `rg-dataflow-auditor`, so the web app and its app
+settings go with it, and `apply` creates a new web app whose settings are
+empty. Easy Auth is still configured and still points at
+`MICROSOFT_PROVIDER_AUTHENTICATION_SECRET`, which no longer exists, so every
+sign-in fails. **`terraform plan` will not tell you**: `main.tf` ignores
+`app_settings`, which is what keeps the secret out of the plan output, and the
+same line keeps this out of it. The app registration itself survives, because
+it lives in the tenant; only the secret has to be made again. See
+"What this does not manage" for the two commands.
 
 Check the endpoint rather than the resource name. It must read
 `https://shop-ai.openai.azure.com/`, because both sample policies approve
@@ -188,6 +201,12 @@ path, and the call then fails without naming the scope or the cause.
   only into the App Service's settings, which is why `app_settings` is ignored
   in `main.tf`: otherwise every plan would offer to delete it and would print
   it.
+
+  **Only the first command is once-and-for-all.** The registration lives in the
+  tenant and survives a `destroy`; the secret lives on the App Service and does
+  not. So after every rebuild, run the second and third commands again: the
+  value cannot be read back, because `credential reset` replaces it rather than
+  showing the old one.
 
   **`terraform destroy` deletes more than this directory declares.** It removes
   `rg-dataflow-auditor`, and deleting a resource group takes everything inside

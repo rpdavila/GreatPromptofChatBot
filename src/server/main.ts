@@ -19,15 +19,14 @@ import { fileFor } from './site-files'
 const here = fileURLToPath(new URL('.', import.meta.url))
 const siteRoot = resolve(here, '..', 'dist')
 
+// Only what `npm run build` actually writes into dist/: an index.html and two
+// files under assets/. Anything else is served as a byte stream, which a
+// browser handles for a download but not for a script or a stylesheet, so a
+// new kind of asset needs a line here.
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2',
 }
 
 function readRequestBody(request: IncomingMessage): Promise<string> {

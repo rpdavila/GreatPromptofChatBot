@@ -125,6 +125,13 @@ Observed on 2026-12-08, in this subscription:
   NODE|22-lts`, `alwaysOn: true`, `appCommandLine: npm start`, and both
   `id-gateway` and `id-auditor` attached.
 - **`terraform plan` reports no changes** after the apply.
+- **The application is deployed, and the sign-in was seen working.** An
+  anonymous request answers `401` with no body. A request carrying a browser's
+  `Accept: text/html` answers `302` to
+  `login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize`, with this app
+  registration's client ID and the `/.auth/login/aad/callback` redirect URI,
+  and following it reaches Microsoft's sign-in page. The container log records
+  `node dist-server/main.js` and `listening on 8080`.
 - **The free-tier limits quoted above** were read on 2026-12-08 from Microsoft
   Learn: "Azure App Service quotas and metrics" for the stop-and-403 behaviour,
   and the App Service limits table in "Azure subscription and service limits"
@@ -132,12 +139,9 @@ Observed on 2026-12-08, in this subscription:
 
 Not verified:
 
-- **Nothing has been deployed to it**, so the site answers 503 and **the
-  sign-in has not been seen to redirect anybody.** The configuration is
-  confirmed live (`requireAuthentication: true`,
-  `unauthenticatedClientAction: RedirectToLoginPage`, the provider enabled
-  against one tenant's issuer) and no application content leaks, but a
-  configuration that is right and a sign-in that is observed working are not
-  the same claim.
+- **Nobody has completed a sign-in.** The redirect to Microsoft was observed;
+  what happens after someone types a password, and whether the application then
+  renders, was not. That needs a person with a browser and a Cybersteps
+  account.
 - **The quota request has not been filed**, so whether `germanywestcentral`
   would grant it is unknown.

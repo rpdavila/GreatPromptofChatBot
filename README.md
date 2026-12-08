@@ -13,7 +13,8 @@ event reader, policy loader, four checks and report builder; and part D's reader
 for the Azure settings; and the process that serves all of it, so `npm start`
 runs the built page and both endpoints together as App Service will. The real
 gateway (part B), which will call the reader and the builder from
-`/api/audit`, is not written yet. Around them is the way of working: the rules the agent reads, the
+`/api/audit`, is not written yet. Around them is the way of working: the rules
+the agent reads, the
 review passes that check its work, the commands that verify every change, and
 the automation that runs them.
 
@@ -86,7 +87,7 @@ Every tracked file, and why it is there:
 ├── infra/                             - the demo's Azure resources as Terraform (docs/adr/ADR-0006)
 │   ├── main.tf                        - every Azure resource the demo runs on, among them the resource group a destroy deletes, the OpenAI account and its deployment, the storage account and its retention rule, the identities and their roles, the App Service, and the budget
 │   ├── versions.tf                    - the provider pin, and the remote state backend
-│   ├── variables.tf                   - the only two values not written down here: the subscription and the budget address
+│   ├── variables.tf                   - the values deliberately not written down here: the subscription, the budget address, and the two the sign-in needs
 │   ├── outputs.tf                     - the endpoint and the names parts B to D need
 │   ├── terraform.tfvars.example       - copy to terraform.tfvars, which is never committed
 │   ├── .terraform.lock.hcl            - pins the provider, the way package-lock.json pins the dependencies
