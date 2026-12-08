@@ -137,11 +137,17 @@ describe('readAzureSettings: retention', () => {
     })
   })
 
-  it('is never deleted when the rule covers only part of the event log', async () => {
-    expect(await retention(withRules(deleteAfter(7, { prefixMatch: ['events/old'] })))).toEqual({
-      ok: true,
-      fact: { deleteAfterDays: null },
-    })
+  it('could not run when a delete rule covers only part of the event log', async () => {
+    const partOnly = {
+      ok: false,
+      reason: "The storage account's management policy could not be read: lifecycle rule r deletes only part of the event log",
+    }
+    expect(await retention(withRules(deleteAfter(7, { prefixMatch: ['events/old'] })))).toEqual(partOnly)
+    // A log prefix written without the slash is narrower than the container rule.
+    expect(
+      await readAzureSettings({ ...TARGET, eventLogPrefix: 'events' }, azure(withRules(deleteAfter(180, { prefixMatch: ['events/'] })))),
+    ).toMatchObject({ retention: partOnly })
+    expect(await retention(withRules(deleteAfter(30, { blobIndexMatch: [{ name: 'kind', op: '==', value: 'x' }] })))).toEqual(partOnly)
   })
 
   it('ignores a disabled rule, and a rule for another blob type', async () => {

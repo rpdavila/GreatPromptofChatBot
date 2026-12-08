@@ -208,14 +208,21 @@ function deleteDaysOf(
   if (enabled === false) return null
   if (!blobTypes.includes(target.eventBlobType)) return null
   // No prefix means every blob in the account. Otherwise the rule covers the
-  // whole event log only if the log's prefix starts with one of the rule's: a
-  // rule on "events/old" leaves the rest of "events/" untouched.
-  if (prefixMatch !== undefined && prefixMatch.length > 0 && !prefixMatch.some((p) => target.eventLogPrefix.startsWith(p))) {
-    return null
-  }
+  // whole event log only if the log's prefix starts with one of the rule's. A
+  // rule whose prefix starts with the log's, such as "events/old", covers part
+  // of it, and so does a rule filtered by blob index tags.
+  const prefixes = prefixMatch ?? []
+  const coversAll = prefixes.length === 0 || prefixes.some((p) => target.eventLogPrefix.startsWith(p))
+  const coversPart = !coversAll && prefixes.some((p) => p.startsWith(target.eventLogPrefix))
+  if (!coversAll && !coversPart) return null
 
   const del = field(field(field(definition, 'actions'), 'baseBlob'), 'delete')
   if (del === undefined) return null
+  // How long the rest is kept cannot be read from this rule, and reporting
+  // either its days or "never deleted" would state a guess as a fact.
+  if (coversPart || field(filters, 'blobIndexMatch') !== undefined) {
+    return { reason: `lifecycle rule ${name} deletes only part of the event log` }
+  }
   const days = field(del, 'daysAfterModificationGreaterThan')
   if (typeof days === 'number') return days
   if (field(del, 'daysAfterCreationGreaterThan') !== undefined || field(del, 'daysAfterLastAccessTimeGreaterThan') !== undefined) {
