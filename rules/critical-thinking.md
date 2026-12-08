@@ -96,6 +96,12 @@ A review scoped to "does the feature work" will never find the others.
     something unexpected: a value that refers to itself, a wrong type, an empty
     one. Any step after the `try` that serialises or walks such a value can
     still throw.
+20. **When the mechanism changed, did every sentence about it change?** Changing
+    how something works leaves prose elsewhere still describing the old way, and
+    the stalest copy is usually in the file you edited, far from the lines you
+    touched. After swapping a mechanism, search the repository for the old one
+    by name and read each hit. A reader who follows the paragraph you forgot
+    acts on it, which is why a prose-only diff still owes the logic pass.
 
 ## Challenge the scope BEFORE building, not after
 
