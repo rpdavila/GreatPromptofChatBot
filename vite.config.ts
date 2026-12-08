@@ -42,6 +42,10 @@ function api(): Plugin {
   return {
     name: 'api',
     configureServer: (server) => {
+      // Vitest starts a dev server from this file too (it sets VITEST, read in
+      // vitest's cli-api). The unit tests build their own gateways, so they
+      // neither create data/events.jsonl nor stop on the shell's AZURE_SETTINGS.
+      if (process.env.VITEST) return
       server.middlewares.use(middlewareFor(createServerGateway(process.env)))
     },
     configurePreviewServer: (server) => {

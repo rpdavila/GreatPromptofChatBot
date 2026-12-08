@@ -15,9 +15,9 @@ report builder over a local event log (`data/events.jsonl`, a copy of
 report builder; and part D's reader for the Azure settings, which nothing calls
 yet. `/api/chat` is still answered by a stand-in. Part B's chat (detectors,
 writing events, the model client), the Azure event store and the production
-server are not written yet. Around them is the way of working: the rules the agent reads, the
-review passes that check its work, the commands that verify every change, and
-the automation that runs them.
+server are not written yet. Around them is the way of working: the rules the
+agent reads, the review passes that check its work, the commands that verify
+every change, and the automation that runs them.
 
 This repository began as the [Cybersteps Training
 Starter](https://github.com/CyberstepsDE/VibeEngineering) template, and most of
