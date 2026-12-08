@@ -84,9 +84,9 @@ commits and the hooks need git, and walk them through the clone in `README.md`
 Read and teach from `README.md` ("What is inside") and `AGENTS.md` sections 0
 and 8.
 
-1. **A way of working, not an application.** `src/` and `tests/` hold
-   placeholders to replace; what stays is the rules, agents, skills, hooks and
-   checks.
+1. **An application built with a way of working.** `src/` and `tests/` hold
+   the Data-Flow Auditor (`README.md`, "What runs today"); around it are the
+   rules, agents, skills, hooks and checks every change goes through.
 2. **`AGENTS.md` is the contract** every agent reads (Claude Code through
    `CLAUDE.md`, Codex directly). The detail lives in `rules/`, one topic per file,
    loaded when the topic comes up.
@@ -139,7 +139,8 @@ chat: to log in, and on Windows to install what is missing.
 5. **The app runs here.** Start `npm run dev` in the background, check that
    http://127.0.0.1:4173 answers (`curl -s -o /dev/null -w '%{http_code}\n'
    http://127.0.0.1:4173` prints 200) and ask them to open that address in their
-   browser. Today it shows the placeholder page. Then stop the server.
+   browser. It shows the chat and auditor tabs, answered by the stand-in
+   gateway. Then stop the server.
 6. **The person logs in once per tool**, typing their own credentials into the
    tool's prompt: Codex (`codex login`), Claude Code, and GitHub
    (`gh auth login`) only for a project on GitHub.
