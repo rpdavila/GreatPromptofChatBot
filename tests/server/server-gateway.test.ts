@@ -36,7 +36,7 @@ describe('the gateway the server holds', () => {
 
   it('refuses the fake staff ID when NODE_ENV is production, so it never starts on Azure', () => {
     expect(() => createServerGateway({ EVENT_LOG_PATH: logIn(), NODE_ENV: 'production' })).toThrow(
-      'DEV_STAFF_ID is a development-only fake staff ID, and it is refused when NODE_ENV is production.',
+      'NODE_ENV is production, and nothing reads the real staff ID yet: the development-only fake (DEV_STAFF_ID, default staff-dev) is refused.',
     )
     expect(() => createServerGateway({ EVENT_LOG_PATH: logIn(), NODE_ENV: 'production', DEV_STAFF_ID: 'staff-01' })).toThrow()
   })

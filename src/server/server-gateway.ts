@@ -59,7 +59,9 @@ export function createServerGateway(env: Record<string, string | undefined>): Ga
 // people chat, so a production process refuses to start with it.
 function devStaffId(env: Record<string, string | undefined>): string {
   if (env.NODE_ENV === 'production') {
-    throw new Error('DEV_STAFF_ID is a development-only fake staff ID, and it is refused when NODE_ENV is production.')
+    throw new Error(
+      'NODE_ENV is production, and nothing reads the real staff ID yet: the development-only fake (DEV_STAFF_ID, default staff-dev) is refused.',
+    )
   }
   return env.DEV_STAFF_ID || 'staff-dev'
 }

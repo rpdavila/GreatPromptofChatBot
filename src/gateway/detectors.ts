@@ -66,6 +66,8 @@ function find(text: string, written: Written): [number, number][] {
     let compact = ''
     const groupEnds: [number, number][] = []
     let at = match.index
+    const inRun = (i: number) =>
+      written.char.test(text[i] ?? '') || (written.separators.includes(text[i] ?? '') && written.char.test(text[i + 1] ?? ''))
     while (at < text.length && compact.length < written.max) {
       if (written.char.test(text[at])) {
         compact += text[at++]
@@ -76,7 +78,7 @@ function find(text: string, written: Written): [number, number][] {
         if (!continues && (next === undefined || !/\w/.test(next) || written.separators.includes(next))) {
           groupEnds.push([compact.length, at])
         }
-      } else if (written.separators.includes(text[at]) && written.char.test(text[at + 1] ?? '')) {
+      } else if (inRun(at)) {
         at++
       } else {
         break
@@ -90,8 +92,9 @@ function find(text: string, written: Written): [number, number][] {
     }
     // A run that failed is used up whole. Starting again at each of its inner
     // groups would give a list of years or invoice numbers many tries at
-    // Luhn, each passing one time in ten.
-    while (at < text.length && (written.char.test(text[at]) || written.separators.includes(text[at]))) at++
+    // Luhn, each passing one time in ten. The rest of the run past `max` is
+    // skipped by the run's own rule, so nothing after the run is skipped.
+    while (at < text.length && inRun(at)) at++
     free = at
   }
   return found

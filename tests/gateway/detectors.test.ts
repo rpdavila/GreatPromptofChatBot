@@ -53,6 +53,17 @@ describe('the detectors', () => {
     expect(detect(`card ${text} please`)).toStrictEqual({ categories: ['card_number'], counts: { card_number: 1 } })
   })
 
+  it.each([
+    ['a short number and a dash', 'Kunde 7 - 4111 1111 1111 1111'],
+    ['a number and two spaces', 'Card 12  4111 1111 1111 1111'],
+  ])('finds a card number after %s, which end the run before it', (_, text) => {
+    expect(detect(text).counts).toStrictEqual({ card_number: 1 })
+  })
+
+  it('finds an IBAN after a failed IBAN-shaped token and two spaces', () => {
+    expect(detect('AB12  DE89 3704 0044 0532 0130 00').counts).toStrictEqual({ iban: 1 })
+  })
+
   it('finds a card number followed by its CVV', () => {
     expect(detect('4111 1111 1111 1111 123').counts).toStrictEqual({ card_number: 1 })
   })
