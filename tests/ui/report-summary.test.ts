@@ -47,6 +47,8 @@ describe('the period a report says it covers', () => {
   })
 
   it('shows the end day itself when the period ends later in that day, since part of it was audited', () => {
+    // No gateway sends such an end today; the rule that handles midnight
+    // handles it with no case of its own.
     expect(periodOf(reportWith({ period: { from: '2026-11-01T00:00:00Z', to: '2026-12-03T12:00:00Z' } }))).toBe(
       '2026-11-01 to 2026-12-03',
     )

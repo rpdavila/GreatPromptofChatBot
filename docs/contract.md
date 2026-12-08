@@ -99,6 +99,8 @@ request carries no staff ID: see decision 3.
 
 `policy` is one of two names, not a file name, so the caller never chooses a
 path. The period is ISO 8601 in UTC with a trailing Z, as in the event log.
+`from` is included and `to` is not, so `from` must be before `to`: one day is
+`2026-12-01T00:00:00Z` to `2026-12-02T00:00:00Z`.
 
 ### What an error looks like
 
@@ -110,7 +112,7 @@ Both endpoints answer a failure with the same body, `ApiError`:
 
 | `code` | HTTP status | When |
 |---|---|---|
-| `bad_request` | 400 | The request is wrong: an unknown policy, a period that is not a date, an empty message. |
+| `bad_request` | 400 | The request is wrong: an unknown policy, a period that is not a date or does not start before it ends, an empty message. |
 | `upstream_unavailable` | 502 | Something this app depends on did not answer: the model, Blob Storage. |
 | `internal_error` | 500 | A fault in this app. |
 

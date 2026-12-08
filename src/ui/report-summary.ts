@@ -12,18 +12,13 @@ function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
 }
 
-const ONE_DAY_MS = 24 * 60 * 60 * 1000
-const MIDNIGHT = /T00:00:00(?:\.0+)?Z$/
-
 // A period's end is not included (src/auditor/report-builder.ts keeps events
-// before it), so an end at midnight is shown as the day before, the last day
-// audited: 2026-11-01T00:00:00Z to 2026-12-03T00:00:00Z reads "2026-11-01 to
-// 2026-12-02", the dates the form was given. An end later in a day includes
-// part of that day, so that day is shown.
+// before it), so the day shown last is the day of the last millisecond
+// included: 2026-11-01T00:00:00Z to 2026-12-03T00:00:00Z reads "2026-11-01 to
+// 2026-12-02", the dates the form was given.
 function days(period: AuditedReport['period']): string {
-  const end = Date.parse(period.to)
-  const lastDay = MIDNIGHT.test(period.to) ? new Date(end - ONE_DAY_MS).toISOString() : period.to
-  return `${period.from.slice(0, 10)} to ${lastDay.slice(0, 10)}`
+  const lastIncluded = new Date(Date.parse(period.to) - 1).toISOString()
+  return `${period.from.slice(0, 10)} to ${lastIncluded.slice(0, 10)}`
 }
 
 // The period the report says it covers, which is not necessarily the period
