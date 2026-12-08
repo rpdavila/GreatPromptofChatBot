@@ -2,11 +2,24 @@
   "compilerOptions": {
     "composite": true,
     "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2022",
+    "lib": ["ES2022"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["vite.config.ts", "eslint.config.js", "playwright.config.ts", "tests/hooks"]
+  "include": [
+    "vite.config.ts",
+    "eslint.config.js",
+    "playwright.config.ts",
+    "tests/hooks",
+    "src/server",
+    "src/gateway",
+    "src/shared",
+    "samples/*.json"
+  ]
 }
