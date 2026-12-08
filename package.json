@@ -9,7 +9,8 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || exit 0",
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "start": "node dist-server/main.js",
+    "build": "tsc -b && vite build && vite build --ssr src/server/main.ts --outDir dist-server",
     "typecheck": "tsc -b --pretty false",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --exclude \"**/*.browser.test.ts\"",
