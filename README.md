@@ -7,10 +7,13 @@ own policy file. The message text itself is never stored; there is no field for
 it. `docs/project-brief.md` is the brief, `docs/formats.md` defines the
 `events.jsonl` line, and `samples/` holds example logs and policies.
 
-**There is no application code yet.** `src/` and `tests/` still hold the
-placeholders this repository started from. What is already real is the way of
-working: the rules the agent reads, the review passes that check its work, the
-commands that verify every change, and the automation that runs them.
+**What runs today:** the front end, talking over HTTP to `/api/chat` and
+`/api/audit`, which a stand-in answers from the example reports; the auditor's
+event reader and policy loader; and part D's reader for the Azure settings. The
+real gateway (part B), the report builder and the production server are not
+written yet. Around them is the way of working: the rules the agent reads, the
+review passes that check its work, the commands that verify every change, and
+the automation that runs them.
 
 This repository began as the [Cybersteps Training
 Starter](https://github.com/CyberstepsDE/VibeEngineering) template, and most of
@@ -89,20 +92,24 @@ Every tracked file, and why it is there:
 │   ├── auditor/                       - part C
 │   │   ├── event-reader.ts            - reads the event log and counts the lines it could not read
 │   │   └── policy-loader.ts           - reads the policy file and reports every problem at once
-│   ├── main.tsx                       - the template's placeholder page, to delete
-│   ├── ui/App.tsx                     - part A, the front end; still the placeholder
+│   ├── settings/azure-settings.ts     - part D: reads the deployment type and the event log retention from Azure
+│   ├── server/api-routes.ts           - the two endpoints as one function, for the dev server and the production process
+│   ├── main.tsx                       - starts the page with the HTTP gateway client
+│   ├── ui/                            - part A, the front end: chat tab, auditor tab, report view, HTTP client
 │   └── styles.css
 ├── tests/
 │   ├── shared/contract.test.ts        - the example reports against the shapes, the policies and the event reader
 │   ├── auditor/                       - the event reader and the policy loader
-│   ├── placeholder.test.ts            - unit (Vitest), to delete
-│   ├── placeholder.browser.test.ts    - browser (Playwright), to delete
+│   ├── settings/                      - part D against recorded Azure answers
+│   ├── server/                        - the endpoints: status codes, bad requests, errors
+│   ├── ui/                            - the front end: unit tests, and *.browser.test.ts in a real browser over HTTP
 │   └── hooks/                         - fixtures for the commit guard, the push hook, the verdict reader and the Codex reminder; keep them
 ├── index.html, vite.config.ts         - Vite app shell
 ├── tsconfig*.json, eslint.config.js   - TypeScript strict + ESLint, zero warnings allowed
 ├── playwright.config.ts               - browser test setup
 ├── package.json, package-lock.json    - scripts and pinned dependencies
 ├── .nvmrc                             - the Node version, picked up by nvm automatically
+├── .env.example                   - the names of the settings, never their values
 ├── .gitattributes                     - LF line endings on every machine, Windows included
 └── .gitignore                         - what never gets committed (.env files above all)
 ```
@@ -197,12 +204,10 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
 `src/shared/` holds the contract every part builds against, described in
 `docs/contract.md`; `src/gateway/stand-in.ts` answers from the example reports
 so the front end can be built before the real gateway exists; `src/auditor/`
-holds the auditor's event reader and policy loader. `src/main.tsx`,
-`src/ui/App.tsx` and the `placeholder*` files in `tests/` are still the
-template's placeholders, to be replaced by the application itself.
-`tests/hooks/` is not a placeholder - it holds the real tests for the commit
-guard, the push hook, the verdict reader and the prose-only rule: 36 of the 119
-tests `npm test` runs. `docs/LAB.md` is a worked example that builds an app stage by
+holds the auditor's event reader and policy loader. `npm run dev` serves the
+page and the two endpoints together (`vite.config.ts`), so the page reaches its
+gateway over HTTP as it will on App Service. `tests/hooks/` holds the tests for
+the commit guard, the push hook, the verdict reader and the prose-only rule. `docs/LAB.md` is a worked example that builds an app stage by
 stage and takes it online with GitHub and Vercel - a reference, not a plan for
 this project.
 
