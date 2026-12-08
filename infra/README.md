@@ -3,9 +3,12 @@
 Tear them down when the demo is not running, build them back when it is.
 
 Every decision these files carry out is
-`docs/adr/ADR-0004-azure-demo-decisions.md`. Read that first: this directory
-chooses nothing, it only repeats those choices in a form that can be destroyed
-and rebuilt. `docs/DEPLOYMENT.md` records the same resources as the `az`
+`docs/adr/ADR-0004-azure-demo-decisions.md`. Read that first. This directory mostly
+repeats those choices in a form that can be destroyed and rebuilt, but it does
+make a few of its own, and they are all about how the resources are managed
+rather than what the demo shows: the provider pin, `min_tls_version`, ignoring
+the `created-on` tag, and purging on destroy. Each is explained where it
+appears. `docs/DEPLOYMENT.md` records the same resources as the `az`
 commands that built them by hand the first time.
 
 Written against Terraform 1.15.8 and the `azurerm` provider 4.81.0, which
@@ -21,6 +24,10 @@ terraform init
 
 `terraform.tfvars` is not committed. It holds the subscription ID and the
 address the budget alert emails, neither of which belongs in the repository.
+
+**On a second machine, where the resources already exist**, stop after
+`terraform init`: an `apply` from empty state tries to create what is already
+there and fails. Read the State section below and import first.
 
 ## Build
 
@@ -59,6 +66,12 @@ provider's `features` block, so `terraform destroy` purges rather than leaving
 the account soft-deleted. It is set explicitly rather than left to the
 provider's default, because the whole point of this directory is a rebuild that
 works on the day.
+
+`stdataflowauditor` is globally unique too, across all of Azure Storage. It has
+no soft-delete window holding it, so a rebuild reclaims it immediately in
+practice, but a rebuild that fails on a name rather than on the subdomain is
+the same class of problem with the same answer: change the name here and in
+`docs/DEPLOYMENT.md`.
 
 If a rebuild still fails on the subdomain, the account is sitting soft-deleted:
 

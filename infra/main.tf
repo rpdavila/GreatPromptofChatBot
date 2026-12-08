@@ -126,6 +126,11 @@ resource "azurerm_user_assigned_identity" "auditor" {
 }
 
 locals {
+  budget_start_date = "${formatdate("YYYY-MM", timestamp())}-01T00:00:00Z"
+  budget_end_date   = "${tonumber(formatdate("YYYY", timestamp())) + 5}-${formatdate("MM", timestamp())}-01T00:00:00Z"
+}
+
+locals {
   # ADR-0004's table. The auditor's Reader covers two scopes, so four rows
   # become five assignments.
   #
@@ -179,9 +184,22 @@ resource "azurerm_consumption_budget_resource_group" "main" {
   amount            = 20
   time_grain        = "Monthly"
 
+  # Computed, never a stored default. Azure requires the start date to be the
+  # first of a month and refuses one in the past beyond the current timegrain
+  # period, so a date written down today stops being valid the moment the month
+  # turns: a rebuild in any later month would create thirteen resources and
+  # then fail on this one. Microsoft's own Bicep module defaults it the same
+  # way, to the first of the current month at deploy time.
   time_period {
-    start_date = var.budget_start_date
-    end_date   = var.budget_end_date
+    start_date = local.budget_start_date
+    end_date   = local.budget_end_date
+  }
+
+  # time_period is computed from the clock, so it differs on every plan.
+  # Ignoring it keeps that from showing as a permanent change; the dates only
+  # ever matter at create time.
+  lifecycle {
+    ignore_changes = [time_period]
   }
 
   notification {
