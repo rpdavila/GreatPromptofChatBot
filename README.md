@@ -8,11 +8,14 @@ it. `docs/project-brief.md` is the brief, `docs/formats.md` defines the
 `events.jsonl` line, and `samples/` holds example logs and policies.
 
 **What runs today:** the front end, talking over HTTP to `/api/chat` and
-`/api/audit`, which a stand-in answers from the example reports; the auditor's
-event reader, policy loader, four checks and report builder; and part D's reader
-for the Azure settings. The real gateway (part B), which will call the reader
-and the builder from `/api/audit`, and the production server are not written
-yet. Around them is the way of working: the rules the agent reads, the
+`/api/audit`; part B's audit endpoint, which checks the request and calls the
+report builder over a local event log (`data/events.jsonl`, a copy of
+`samples/events.example.jsonl`) and fake Azure settings, chosen by
+`AZURE_SETTINGS`; the auditor's event reader, policy loader, four checks and
+report builder; and part D's reader for the Azure settings, which nothing calls
+yet. `/api/chat` is still answered by a stand-in. Part B's chat (detectors,
+writing events, the model client), the Azure event store and the production
+server are not written yet. Around them is the way of working: the rules the agent reads, the
 review passes that check its work, the commands that verify every change, and
 the automation that runs them.
 
@@ -99,7 +102,11 @@ Every tracked file, and why it is there:
 │   │   ├── api.ts                     - the chat and audit endpoints, and what an error looks like
 │   │   ├── azure-settings.ts          - the Azure settings facts part D reads and part C judges
 │   │   └── time.ts                    - what counts as a UTC timestamp, for the event log and an audit's period
-│   ├── gateway/stand-in.ts            - part B: answers from the example reports until the real gateway exists
+│   ├── gateway/                       - part B
+│   │   ├── audit.ts                   - /api/audit: refuses a bad policy or period, then runs the report builder
+│   │   ├── event-store.ts             - where the event log is kept: today a local file
+│   │   ├── settings-source.ts         - where an audit gets the Azure settings: two fakes today
+│   │   └── stand-in.ts                - answers the chat until part B's chat exists
 │   ├── auditor/                       - part C
 │   │   ├── event-reader.ts            - reads the event log and counts the lines it could not read
 │   │   ├── policy-loader.ts           - reads the policy file and reports every problem at once
@@ -110,7 +117,9 @@ Every tracked file, and why it is there:
 │   │   ├── wording.ts                 - every sentence a finding, a warning or a could-not-run reason carries
 │   │   └── report-builder.ts          - policy, event log, period and Azure settings in, the Report out
 │   ├── settings/azure-settings.ts     - part D: reads the deployment type and the event log retention from Azure
-│   ├── server/api-routes.ts           - the two endpoints as one function, for the dev server and the production process
+│   ├── server/
+│   │   ├── api-routes.ts              - the two endpoints as one function, for the dev server and the production process
+│   │   └── server-gateway.ts          - picks each part of the gateway from the environment
 │   ├── main.tsx                       - starts the page with the HTTP gateway client
 │   ├── ui/                            - part A, the front end: chat tab, auditor tab, report view, HTTP client
 │   └── styles.css
@@ -225,8 +234,8 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
    a staging environment before production.
 
 `src/shared/` holds the contract every part builds against, described in
-`docs/contract.md`; `src/gateway/stand-in.ts` answers from the example reports
-so the front end can be built before the real gateway exists; `src/auditor/`
+`docs/contract.md`; `src/gateway/` holds part B, with `stand-in.ts` still
+answering the chat; `src/auditor/`
 holds the auditor's event reader, policy loader, four checks and report
 builder. `npm run dev` serves the
 page and the two endpoints together (`vite.config.ts`), so the page reaches its

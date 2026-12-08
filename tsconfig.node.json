@@ -19,6 +19,7 @@
     "tests/hooks",
     "src/server",
     "src/gateway",
+    "src/auditor",
     "src/shared",
     "samples/*.json"
   ]

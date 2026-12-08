@@ -1,4 +1,7 @@
 node_modules
+# The local event log (src/server/server-gateway.ts): this machine's copy,
+# started from samples/events.example.jsonl, not the repository's.
+data/
 dist/
 playwright-report/
 test-results/
