@@ -17,7 +17,7 @@ test('a chat message travels as a POST to /api/chat', async ({ page }) => {
   expect(sent.method()).toBe('POST')
   expect(sent.postDataJSON()).toStrictEqual({ message: 'Hello there' })
   expect((await sent.response())?.status()).toBe(200)
-  await expect(page.locator('.turn-reply')).toHaveText(/No model is connected yet/)
+  await expect(page.locator('.turn-reply')).toHaveText(/This is the fake model/)
 })
 
 test('an audit travels as a POST to /api/audit with the policy and a UTC period that includes the To day', async ({ page }) => {

@@ -8,14 +8,16 @@ it. `docs/project-brief.md` is the brief, `docs/formats.md` defines the
 `events.jsonl` line, and `samples/` holds example logs and policies.
 
 **What runs today:** the front end, talking over HTTP to `/api/chat` and
-`/api/audit`; part B's audit endpoint, which checks the request and calls the
-report builder over a local event log (`data/events.jsonl`, a copy of
-`samples/events.example.jsonl`) and fake Azure settings, chosen by
-`AZURE_SETTINGS`; the auditor's event reader, policy loader, four checks and
-report builder; and part D's reader for the Azure settings, which nothing calls
-yet. `/api/chat` is still answered by a stand-in. Part B's chat (detectors,
-writing events, the model client), the Azure event store and the production
-server are not written yet. Around them is the way of working: the rules the
+`/api/audit`; part B, the gateway, whose chat runs the detectors, writes one
+event and forwards the message to a fake model that sends it nowhere, and whose
+audit checks the request and calls the report builder; a local event log
+(`data/events.jsonl`, started as a copy of `samples/events.example.jsonl`);
+fake Azure settings chosen by `AZURE_SETTINGS`; a fake staff ID, `DEV_STAFF_ID`,
+refused when `NODE_ENV` is production; the auditor's event reader, policy
+loader, four checks and report builder; and part D's reader for the Azure
+settings, which nothing calls yet. The Azure OpenAI client, the Azure event
+store, reading the real staff ID and the production server are not written
+yet. Around them is the way of working: the rules the
 agent reads, the review passes that check its work, the commands that verify
 every change, and the automation that runs them.
 
@@ -103,10 +105,13 @@ Every tracked file, and why it is there:
 │   │   ├── azure-settings.ts          - the Azure settings facts part D reads and part C judges
 │   │   └── time.ts                    - what counts as a UTC timestamp, for the event log and an audit's period
 │   ├── gateway/                       - part B
+│   │   ├── chat.ts                    - /api/chat: detects, writes one event, then forwards the message
+│   │   ├── detectors.ts               - IBAN, card number, email and the policies' custom detectors
+│   │   ├── model-client.ts            - where a message is forwarded: a fake model today
 │   │   ├── audit.ts                   - /api/audit: refuses a bad policy or period, then runs the report builder
 │   │   ├── event-store.ts             - where the event log is kept: today a local file
 │   │   ├── settings-source.ts         - where an audit gets the Azure settings: two fakes today
-│   │   └── stand-in.ts                - the Step 0 stand-in; the server still uses its chat
+│   │   └── stand-in.ts                - the Step 0 stand-in, now used only by two tests
 │   ├── auditor/                       - part C
 │   │   ├── event-reader.ts            - reads the event log and counts the lines it could not read
 │   │   ├── policy-loader.ts           - reads the policy file and reports every problem at once
@@ -234,8 +239,7 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
    a staging environment before production.
 
 `src/shared/` holds the contract every part builds against, described in
-`docs/contract.md`; `src/gateway/` holds part B, with `stand-in.ts` still
-answering the chat; `src/auditor/`
+`docs/contract.md`; `src/gateway/` holds part B; `src/auditor/`
 holds the auditor's event reader, policy loader, four checks and report
 builder. `npm run dev` serves the
 page and the two endpoints together (`vite.config.ts`), so the page reaches its

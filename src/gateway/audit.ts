@@ -19,7 +19,8 @@ export type AuditDependencies = {
   // One reader per policy name: the keys are the names an audit may ask for,
   // so the caller never chooses a path (docs/contract.md section 3).
   policies: Record<PolicyName, () => Promise<string>>
-  events: EventStore
+  // The audit only reads the log.
+  events: Pick<EventStore, 'read'>
   settings: SettingsSource
   buildReport: BuildReport
 }

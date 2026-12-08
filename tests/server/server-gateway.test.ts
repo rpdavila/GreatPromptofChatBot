@@ -1,8 +1,9 @@
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { createServerGateway } from '../../src/server/server-gateway'
+import { createServerGateway, customDetectorsOf } from '../../src/server/server-gateway'
+import type { Event } from '../../src/shared/event'
 
 // Paths in the server gateway are relative to the directory the server starts
 // in; vitest runs from the repository root, as npm run dev does.
@@ -22,9 +23,47 @@ describe('the gateway the server holds', () => {
     expect(response.ok && response.report.status === 'audited' && response.report.checks_that_could_not_run).toHaveLength(2)
   })
 
+  it('records chat events under the dev staff ID, default staff-dev, and audits them', async () => {
+    const path = logIn()
+    await createServerGateway({ EVENT_LOG_PATH: path }).chat({ message: 'IBAN DE89370400440532013000' })
+    await createServerGateway({ EVENT_LOG_PATH: path, DEV_STAFF_ID: 'staff-07' }).chat({ message: 'Hello' })
+    const lines = readFileSync(path, 'utf8').trim().split('\n').slice(7).map((line) => JSON.parse(line) as Event)
+    expect(lines.map((event) => [event.user, event.destination, event.categories])).toStrictEqual([
+      ['staff-dev', 'fake-model.invalid', ['iban']],
+      ['staff-07', 'fake-model.invalid', []],
+    ])
+  })
+
+  it('refuses the fake staff ID when NODE_ENV is production, so it never starts on Azure', () => {
+    expect(() => createServerGateway({ EVENT_LOG_PATH: logIn(), NODE_ENV: 'production' })).toThrow(
+      'DEV_STAFF_ID is a development-only fake staff ID, and it is refused when NODE_ENV is production.',
+    )
+    expect(() => createServerGateway({ EVENT_LOG_PATH: logIn(), NODE_ENV: 'production', DEV_STAFF_ID: 'staff-01' })).toThrow()
+  })
+
   it('will not start with an AZURE_SETTINGS nobody planned for', () => {
     expect(() => createServerGateway({ EVENT_LOG_PATH: logIn(), AZURE_SETTINGS: 'azure' })).toThrow(
       'AZURE_SETTINGS must be observed or unreadable, not azure.',
     )
+  })
+})
+
+describe('the custom detectors the chat runs', () => {
+  const sample = (name: string) => readFileSync(`samples/${name}`, 'utf8')
+  const strict = sample('policy.strict.yaml')
+  const relaxed = sample('policy.relaxed.yaml')
+
+  it('are every custom detector either policy defines', () => {
+    const onlyStrict = strict.replace('custom_detectors:', 'custom_detectors:\n  project_code:\n    pattern: \'PRJ-\\d{4}\'')
+    expect(Object.keys(customDetectorsOf({ strict: onlyStrict, relaxed })).sort()).toStrictEqual(['customer_no', 'hr_term', 'project_code'])
+  })
+
+  it('refuse a detector the two policies define differently', () => {
+    const other = relaxed.replace("pattern: 'KD-\\d{6}'", "pattern: 'KD-\\d{8}'")
+    expect(() => customDetectorsOf({ strict, relaxed: other })).toThrow('The policies define the custom detector customer_no differently.')
+  })
+
+  it('refuse a policy that cannot be read', () => {
+    expect(() => customDetectorsOf({ strict: 'schema_version: 1', relaxed })).toThrow(/^The strict policy cannot be read: /)
   })
 })
