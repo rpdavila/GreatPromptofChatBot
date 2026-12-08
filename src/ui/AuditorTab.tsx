@@ -18,7 +18,10 @@ const DEFAULT_FROM = '2026-11-01'
 const DEFAULT_TO = '2026-12-02'
 
 // The To day is included, and a period's end is not (the report builder keeps
-// events before it), so the end sent is the midnight after the To day.
+// events before it), so the end sent is the midnight after the To day. The
+// last To day with a four-digit day after it: from 9999-12-31 on, toISOString
+// writes a six-digit year the gateway refuses, and past it throws.
+const LAST_TO = '9999-12-30'
 function endAfter(day: string): string {
   return `${new Date(Date.parse(`${day}T00:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}T00:00:00Z`
 }
@@ -86,7 +89,7 @@ export function AuditorTab({ gateway }: { gateway: Gateway }) {
           </label>
           <label>
             To
-            <input type="date" required min={from} value={to} onChange={(event) => setTo(event.target.value)} />
+            <input type="date" required min={from} max={LAST_TO} value={to} onChange={(event) => setTo(event.target.value)} />
           </label>
         </div>
 

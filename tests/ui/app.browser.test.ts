@@ -108,6 +108,19 @@ test('does not run with a start date after the end date', async ({ page }) => {
   await expect(page.getByRole('article', { name: 'Audit report' })).toHaveCount(0)
 })
 
+test('does not run with a To date whose next day has no four-digit year', async ({ page }) => {
+  await page.getByRole('tab', { name: 'Auditor' }).click()
+  let sent = false
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/audit')) sent = true
+  })
+  await page.getByLabel('To', { exact: true }).fill('9999-12-31')
+  await page.getByRole('button', { name: 'Run the audit' }).click()
+  await expect(page.getByRole('button', { name: 'Run the audit' })).toBeEnabled()
+  await expect(page.getByRole('article', { name: 'Audit report' })).toHaveCount(0)
+  expect(sent).toBe(false)
+})
+
 test('Enter sends a message and Shift+Enter starts a new line', async ({ page }) => {
   const box = page.getByLabel('Your message')
   await box.fill('First line')
