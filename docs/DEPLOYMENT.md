@@ -65,6 +65,151 @@ project kind (`AGENTS.md` section 3):
   and from then on every push builds. `docs/LAB.md` Stage 0, Steps 3 and 4 walk
   through this on a worked example.
 
+## Option: Azure
+
+The decisions behind every resource below are
+`docs/adr/ADR-0004-azure-demo-decisions.md`. This section is only the procedure,
+written after it ran on 2026-12-08 against subscription
+`Rafael Pietri-Davila - Sub` with Azure CLI 2.87.0. The App Service and its
+built-in authentication are not here because they were not created: part B's
+endpoints do not exist yet, so there is nothing to deploy to them.
+
+Everything sits in one resource group, `rg-dataflow-auditor`, in
+`germanywestcentral`.
+
+### Check first, create second
+
+Three read-only checks decide whether the rest is possible, and the first one
+does not improve by waiting:
+
+```bash
+az rest --method post \
+  --url "https://management.azure.com/subscriptions/<sub>/providers/Microsoft.CognitiveServices/checkDomainAvailability?api-version=2025-06-01" \
+  --body '{"subdomainName":"shop-ai","type":"Microsoft.CognitiveServices/accounts","kind":"OpenAI"}'
+az cognitiveservices model list -l germanywestcentral \
+  --query "[?model.name=='gpt-5.4-mini'].{ver:model.version,life:model.lifecycleStatus,skus:join(', ',model.skus[].name)}" -o table
+az cognitiveservices usage list -l germanywestcentral \
+  --query "[?contains(name.value,'GlobalStandard')].{name:name.value,current:currentValue,limit:limit}" -o table
+```
+
+`az cognitiveservices check-domain-availability` does not exist in CLI 2.87.0;
+the REST call above is what works. The subdomain is global across
+`*.openai.azure.com`, so somebody else can be holding it. Reading the model list
+from the subscription rather than from the documentation also answers the
+Deprecated question ADR-0004 raises, because a model this subscription may not
+deploy does not appear in its own list.
+
+### The resources
+
+```bash
+az group create --name rg-dataflow-auditor --location germanywestcentral
+
+az cognitiveservices account create --name shop-ai --resource-group rg-dataflow-auditor \
+  --location germanywestcentral --kind OpenAI --sku S0 --custom-domain shop-ai --yes
+
+az cognitiveservices account deployment create --name shop-ai --resource-group rg-dataflow-auditor \
+  --deployment-name chat --model-name gpt-5.4-mini --model-version 2026-03-17 \
+  --model-format OpenAI --sku-name GlobalStandard --sku-capacity 10
+
+az storage account create --name stdataflowauditor --resource-group rg-dataflow-auditor \
+  --location germanywestcentral --sku Standard_LRS --kind StorageV2
+az storage container create --name events --account-name stdataflowauditor --auth-mode login
+az storage account management-policy create --account-name stdataflowauditor \
+  --resource-group rg-dataflow-auditor --policy lifecycle.json
+
+az identity create --name id-gateway --resource-group rg-dataflow-auditor --location germanywestcentral
+az identity create --name id-auditor --resource-group rg-dataflow-auditor --location germanywestcentral
+```
+
+`--custom-domain` is what decides the endpoint host, not `--name`. Check the
+result on the endpoint:
+
+```bash
+az cognitiveservices account show --name shop-ai --resource-group rg-dataflow-auditor \
+  --query properties.endpoint -o tsv     # https://shop-ai.openai.azure.com/
+```
+
+Both sample policies approve exactly that one host, so a different endpoint
+makes every report carry a destination deviation at high priority.
+
+`--sku-capacity 10` is ten thousand tokens per minute, the low quota ADR-0004
+asks for. The subscription's limit for this model is 1000 units.
+
+`lifecycle.json` is the 180-day rule. It has to exist: with no rule at all the
+retention check has nothing to read and lands as "could not run" in both
+reports. 180 sits between the strict policy's 90 and the relaxed policy's 365,
+so the strict report carries a retention deviation and the relaxed one does not.
+
+```json
+{ "rules": [ { "enabled": true, "name": "delete-event-log-after-180-days", "type": "Lifecycle",
+  "definition": {
+    "actions": { "baseBlob": { "delete": { "daysAfterModificationGreaterThan": 180 } } },
+    "filters": { "blobTypes": [ "blockBlob" ], "prefixMatch": [ "events/" ] } } } ] }
+```
+
+Part D reads it back at
+`policy.rules[].definition.actions.baseBlob.delete.daysAfterModificationGreaterThan`.
+
+### The role assignments
+
+Five assignments for the four rows of ADR-0004's table: the auditor's `Reader`
+covers two scopes. Use the identities' **principal** IDs, which
+`az identity create` returns as `principalId`, not `clientId`.
+
+| Identity | Role | Scope |
+| --- | --- | --- |
+| id-gateway | Cognitive Services OpenAI User | shop-ai |
+| id-gateway | Storage Blob Data Contributor | stdataflowauditor |
+| id-auditor | Storage Blob Data Reader | stdataflowauditor |
+| id-auditor | Reader | shop-ai |
+| id-auditor | Reader | stdataflowauditor |
+
+```bash
+az role assignment create --assignee-object-id <principalId> --assignee-principal-type ServicePrincipal \
+  --role "Storage Blob Data Reader" --scope "/subscriptions/<sub>/resourceGroups/rg-dataflow-auditor/providers/Microsoft.Storage/storageAccounts/stdataflowauditor"
+```
+
+**On Windows, export `MSYS_NO_PATHCONV=1` first.** Git Bash rewrites an argument
+that starts with `/` into a Windows path, so every `--scope` arrives mangled and
+all five calls fail with `MissingSubscription`, which names neither the scope nor
+the cause.
+
+Check the result per identity rather than trusting the five exit codes, because
+this is the mechanism that holds the brief's "the auditor only reads":
+
+```bash
+az role assignment list --assignee <principalId> --all --query "[].{role:roleDefinitionName,scope:scope}" -o tsv
+```
+
+The auditor must come back with read roles only. `Reader` is required and not
+optional: part D's two checks are management-plane reads, which neither
+`Storage Blob Data Reader` nor any data-plane role grants.
+
+### The budget
+
+A monthly budget on the resource group, alerting at 80 and 100 percent of
+actual spend. `az consumption budget create` is deprecated; this is the REST
+call that worked, with the body in `budget.json`:
+
+```bash
+az rest --method put \
+  --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/rg-dataflow-auditor/providers/Microsoft.Consumption/budgets/budget-dataflow-auditor?api-version=2024-08-01" \
+  --body @budget.json
+```
+
+`startDate` must be the first day of a month.
+
+### What is not done
+
+- **No App Service, no Easy Auth, no deploy.** Nothing to deploy yet.
+- **No inference call has been made.** The deployment reports `Succeeded`; that
+  it answers is not yet observed. ADR-0004 puts that probe behind
+  `describe.runIf(...)`, run by a person before the demo.
+- **`.env.example` is still missing**, deliberately: ADR-0004 places it with the
+  first code that reads an environment variable. The IDs the identities were
+  given are read back with `az identity show`, so nothing has to be written
+  down now.
+
 ## Other hosts
 
 The rules above stay the same. Read the host's documentation, agree the steps
