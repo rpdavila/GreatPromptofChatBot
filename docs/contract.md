@@ -46,6 +46,15 @@ end will render it from the file in its own tests, so the degraded display is
 built and seen before anything can produce it for real. The front end is still
 the template's placeholder today.
 
+A `Report` is one of two kinds, told apart by `status`. An `audited` report
+is the one above; it names every check that ran in `checks_run`, with or
+without findings, so between `checks_run` and `checks_that_could_not_run`
+each rule appears once. Its `unreadable_events` counts the unreadable lines
+per reason, the same four reasons the event reader counts
+(`src/auditor/event-reader.ts`). A `policy_invalid` report means no audit
+ran: it carries only `policy_problems`, every problem the policy loader
+found. The three example files are all `audited`.
+
 `CheckResult` is what one of part C's checks returns before the report is
 assembled from them. It does not appear in a `Report`: the report keeps the
 findings in one sorted list and the could-not-run reasons in another.

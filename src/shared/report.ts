@@ -41,17 +41,33 @@ export type CouldNotRun = { rule: Rule; reason: string }
 // input to that and does not appear in a Report.
 export type CheckResult = { rule: Rule; ran: true; findings: Finding[] } | ({ ran: false } & CouldNotRun)
 
+export type UnreadableCounts = {
+  broken_json: number
+  unsupported_version: number
+  missing_or_wrong_field: number
+  unexpected_field: number
+}
+
 // What the auditor produces and the front end displays.
 //
 // A check that ran and found nothing appears nowhere: that is what a short
 // report means. Findings are listed once, sorted high before medium before
 // low, so there is no second copy of them to disagree with the first.
-export type Report = {
-  schema_version: 1
-  company: string
-  period: { from: string; to: string }
-  events_examined: number
-  unreadable_events: number
-  findings: Finding[]
-  checks_that_could_not_run: CouldNotRun[]
-}
+export type Report =
+  | {
+      status: 'audited'
+      schema_version: 1
+      company: string
+      period: { from: string; to: string }
+      events_examined: number            // events that were readable
+      unreadable_events: UnreadableCounts
+      checks_run: Rule[]                 // every check that ran, with or without findings
+      findings: Finding[]                // one list, sorted high before medium before low
+      checks_that_could_not_run: CouldNotRun[]
+    }
+  | {
+      status: 'policy_invalid'
+      schema_version: 1
+      policy_problems: string[]          // every problem the policy loader found
+    }
+
