@@ -12,7 +12,7 @@ One folder per part, plus one for the shapes they share.
 
 | Folder | Part | Holds |
 |---|---|---|
-| `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`. The shapes, the lists their types are read off, and one constant. |
+| `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`, `azure-settings.ts`. The shapes, the lists their types are read off, and one constant. |
 | `src/ui/` | A, front end | The chat tab, the auditor tab with the policy picker, the report display. |
 | `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `stand-in.ts`. |
 | `src/auditor/` | C | Policy loader, event reader, the four checks, building the report. |
@@ -30,6 +30,12 @@ part's folder: that is what the `Gateway` type below is for.
 | `Policy` | `src/shared/policy.ts` | `samples/policy.strict.yaml`, `samples/policy.relaxed.yaml` |
 | `Finding`, `CheckResult`, `Report` | `src/shared/report.ts` | `samples/report.strict.example.json`, `samples/report.relaxed.example.json`, `samples/report.could-not-run.example.json` |
 | The endpoints | `src/shared/api.ts` | none; the stand-in answers with the three example reports above |
+| `AzureSettings`, `DeploymentFact`, `RetentionFact`, `SettingRead` | `src/shared/azure-settings.ts` | none; part D reads them from Azure (`src/settings/azure-settings.ts`) |
+
+`AzureSettings` is what part D returns and part C judges: the facts behind
+`allowed_deployment_types` and `max_log_retention_days`, each one either read
+or carrying the reason it could not be (ADR-0005, rule 1). It is here, and not
+in part D's folder, because part C uses it too.
 
 `Event` and `Policy` are transcriptions of `docs/formats.md`, not a redesign.
 If the two disagree, `docs/formats.md` and `samples/` win.

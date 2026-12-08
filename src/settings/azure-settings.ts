@@ -1,5 +1,6 @@
 import { ManagedIdentityCredential } from '@azure/identity'
 import type { DeploymentType } from '../shared/policy'
+import type { AzureSettings, DeploymentFact, RetentionFact, SettingRead } from '../shared/azure-settings'
 
 // Part D (docs/contract.md section 1): reads the Azure settings two of the
 // auditor's rules depend on and returns them as facts. Turning a fact into a
@@ -26,21 +27,6 @@ export type AzureSettingsTarget = {
   // A lifecycle rule deletes only the blob types it lists, and which type the
   // gateway writes is part B's choice.
   eventBlobType: 'blockBlob' | 'appendBlob'
-}
-
-// `label` is null when the deployment is none of the policy's three types, such
-// as ProvisionedManaged, or DataZoneStandard outside an EU member nation. The
-// raw sku and location are kept so the report can say what was seen.
-export type DeploymentFact = { label: DeploymentType | null; sku: string; location: string }
-
-// null means no enabled rule deletes the event log: it is kept forever.
-export type RetentionFact = { deleteAfterDays: number | null }
-
-export type SettingRead<T> = { ok: true; fact: T } | { ok: false; reason: string }
-
-export type AzureSettings = {
-  deployment: SettingRead<DeploymentFact>
-  retention: SettingRead<RetentionFact>
 }
 
 // One GET against Azure Resource Manager, for a path starting at

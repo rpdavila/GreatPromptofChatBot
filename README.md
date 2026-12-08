@@ -88,7 +88,8 @@ Every tracked file, and why it is there:
 │   │   ├── event.ts                   - the event log line (docs/formats.md section 1)
 │   │   ├── policy.ts                  - the policy file (docs/formats.md section 2)
 │   │   ├── report.ts                  - Finding, CheckResult, Report, and the legal sentence, in one place
-│   │   └── api.ts                     - the chat and audit endpoints, and what an error looks like
+│   │   ├── api.ts                     - the chat and audit endpoints, and what an error looks like
+│   │   └── azure-settings.ts          - the Azure settings facts part D reads and part C judges
 │   ├── gateway/stand-in.ts            - part B: answers from the example reports until the real gateway exists
 │   ├── auditor/                       - part C
 │   │   ├── event-reader.ts            - reads the event log and counts the lines it could not read
