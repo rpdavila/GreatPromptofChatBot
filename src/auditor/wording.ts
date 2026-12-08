@@ -50,3 +50,27 @@ function listStaff(staff: string[]): string {
 function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
 }
+
+// The reason a check that is not built yet gives (part C step 4). It goes away
+// with the code path that uses it, when the Azure checks arrive.
+export const NOT_BUILT_YET = 'This check is not part of the auditor yet, so the Azure settings it needs were not read'
+
+// The report's warnings, in the order they appear. Each one stops a result from
+// being read as clean when it is not, and says what to do about it.
+export const NO_EVENTS_WARNING =
+  'No events were found in this period, so nothing was checked against the policy. This is not a clean result. This audit cannot tell whether no AI requests were made or the gateway was not logging. Check that the gateway is logging, then run the audit again.'
+
+// The unreadable lines are counted across the whole log, because a line that
+// could not be read has no time (docs/contract.md), hence "may fall".
+export function onlyUnreadableWarning(unreadable: number): string {
+  const lines = unreadable === 1
+    ? '1 line in the event log could not be read, and it may fall in this period'
+    : `${unreadable} lines in the event log could not be read, and some of them may fall in this period`
+  return `No readable events were found in this period. ${lines}. This is not a clean result.`
+}
+
+export const EMPTY_NEVER_SEND_WARNING =
+  'The policy lists no data types that must never be sent (never_send is empty), so none was checked. If that is not intended, add them to never_send in the policy file.'
+
+export const EMPTY_APPROVED_DESTINATIONS_WARNING =
+  'The policy lists no approved destinations (approved_destinations is empty), so every destination is reported. If that is not intended, add them to approved_destinations in the policy file.'

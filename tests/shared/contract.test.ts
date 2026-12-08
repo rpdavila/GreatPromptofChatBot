@@ -4,6 +4,8 @@ import { checkApprovedDestinations } from '../../src/auditor/approved-destinatio
 import { readEvents } from '../../src/auditor/event-reader'
 import { checkNeverSend } from '../../src/auditor/never-send'
 import { loadPolicy } from '../../src/auditor/policy-loader'
+import { buildReport } from '../../src/auditor/report-builder'
+import { NOT_BUILT_YET } from '../../src/auditor/wording'
 import { createStandInGateway } from '../../src/gateway/stand-in'
 import type { PolicyName } from '../../src/shared/api'
 import { PRIORITIES, RULES } from '../../src/shared/policy'
@@ -159,6 +161,35 @@ describe('the example reports against the event logs they are taken from', () =>
         report.findings.filter((finding) => finding.rule === result.rule),
       )
     }
+  })
+
+  // The report builder reproduces each example report, with one difference
+  // until the Azure checks exist: their two rules are could-not-run instead of
+  // run, so their findings are missing. When those checks arrive, this becomes
+  // "equals the example file".
+  const AZURE_RULES: Rule[] = ['allowed_deployment_types', 'max_log_retention_days']
+
+  it.each([
+    ['report.strict.example.json', 'policy.strict.yaml'],
+    ['report.relaxed.example.json', 'policy.relaxed.yaml'],
+  ])('%s is what the report builder gives, apart from the two Azure rules', (name, policyFile) => {
+    const example = readReport(name)
+    const built = buildReport(sample(policyFile), sample('events.example.jsonl'), example.period)
+    expect(built).toStrictEqual({
+      ...example,
+      checks_run: example.checks_run.filter((rule) => !AZURE_RULES.includes(rule)),
+      findings: example.findings.filter((finding) => !AZURE_RULES.includes(finding.rule)),
+      checks_that_could_not_run: AZURE_RULES.map((rule) => ({ rule, reason: NOT_BUILT_YET })),
+    })
+  })
+
+  it('report.could-not-run.example.json has the period and counts the report builder gives', () => {
+    const example = readReport('report.could-not-run.example.json')
+    const built = buildReport(sample('policy.strict.yaml'), sample('events.invalid.example.jsonl'), example.period)
+    if (built.status !== 'audited') throw new Error('expected an audited report')
+    expect(built.period).toStrictEqual(example.period)
+    expect(built.events_examined).toBe(example.events_examined)
+    expect(built.unreadable_events).toStrictEqual(example.unreadable_events)
   })
 
   it('counts the readable and unreadable lines of events.invalid.example.jsonl', () => {
