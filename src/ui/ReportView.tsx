@@ -2,11 +2,45 @@ import type { Report } from '../shared/report'
 import { LEGAL_ASSESSMENT_NOTICE, UNSEEN_TRAFFIC_NOTICE } from '../shared/report'
 import { examinedOf, findingsOf, periodOf } from './report-summary'
 
-export function ReportView({ report }: { report: Report }) {
+export function ReportView({
+  report,
+  policy,
+  headingRef,
+}: {
+  report: Report
+  policy: string
+  headingRef: React.Ref<HTMLHeadingElement>
+}) {
+  // No audit happened, so there is no period, count or finding to show: only
+  // what is wrong with the policy, all of it at once, and what to do about it.
+  if (report.status === 'policy_invalid') {
+    return (
+      <article className="report" aria-label="Audit report">
+        <header className="report-head">
+          <h2 ref={headingRef} tabIndex={-1}>
+            The policy could not be used
+          </h2>
+          <p className="report-policy">{policy} policy</p>
+          <p className="report-count">
+            No audit was run. Fix these problems in the policy file, then run the audit again.
+          </p>
+        </header>
+        <ul className="policy-problems">
+          {report.policy_problems.map((problem) => (
+            <li key={problem}>{problem}</li>
+          ))}
+        </ul>
+      </article>
+    )
+  }
+
   return (
     <article className="report" aria-label="Audit report">
       <header className="report-head">
-        <h3>{report.company}</h3>
+        <h2 ref={headingRef} tabIndex={-1}>
+          {report.company}
+        </h2>
+        <p className="report-policy">{policy} policy</p>
         <p className="report-meta">
           {periodOf(report)} &middot; {examinedOf(report)}
         </p>
@@ -46,7 +80,7 @@ export function ReportView({ report }: { report: Report }) {
 
       {report.checks_that_could_not_run.length > 0 && (
         <section className="could-not-run" aria-label="Checks that could not run">
-          <h4>Checks that could not run</h4>
+          <h3>Checks that could not run</h3>
           <ul>
             {report.checks_that_could_not_run.map((check) => (
               <li key={check.rule}>

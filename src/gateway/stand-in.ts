@@ -1,5 +1,6 @@
 import type { AuditRequest, AuditResponse, ChatRequest, ChatResponse, Gateway, PolicyName } from '../shared/api'
 import type { Report } from '../shared/report'
+import couldNotRunExample from '../../samples/report.could-not-run.example.json'
 import relaxedExample from '../../samples/report.relaxed.example.json'
 import strictExample from '../../samples/report.strict.example.json'
 
@@ -8,12 +9,17 @@ import strictExample from '../../samples/report.strict.example.json'
 // B replaces it with the real implementation behind the same `Gateway` type;
 // nothing in the front end changes when it does.
 //
-// The two casts are held by tests/shared/contract.test.ts, which checks each
+// The three casts are held by tests/shared/contract.test.ts, which checks each
 // example file against the Report type field by field.
 const REPORTS: Record<PolicyName, Report> = {
   strict: strictExample as Report,
   relaxed: relaxedExample as Report,
 }
+
+// The third example comes from another event log, over its own period. Asking
+// for exactly that period is how the screen shows a report with checks that
+// could not run. It has no findings, so it reads the same under either policy.
+const COULD_NOT_RUN = couldNotRunExample as Extract<Report, { status: 'audited' }>
 
 export function createStandInGateway(): Gateway {
   return {
@@ -27,8 +33,8 @@ export function createStandInGateway(): Gateway {
       })
     },
 
-    // The period is ignored: each example file is one fixed report over the
-    // events in samples/events.example.jsonl.
+    // Any other period is ignored: the strict and relaxed files are each one
+    // fixed report over the events in samples/events.example.jsonl.
     //
     // PolicyName is gone at run time, and REPORTS is a plain object, so a name
     // this code did not choose reaches the index: "nope" answers undefined and
@@ -41,6 +47,8 @@ export function createStandInGateway(): Gateway {
       if (!Object.hasOwn(REPORTS, request.policy)) {
         return Promise.resolve({ ok: false, code: 'bad_request', message: `There is no policy called ${request.policy}.` })
       }
+      const { from, to } = COULD_NOT_RUN.period
+      if (request.from === from && request.to === to) return Promise.resolve({ ok: true, report: COULD_NOT_RUN })
       return Promise.resolve({ ok: true, report: REPORTS[request.policy] })
     },
   }

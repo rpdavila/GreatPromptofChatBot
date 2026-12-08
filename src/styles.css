@@ -5,7 +5,7 @@
   --line: #d6dde4;
   --muted: #5d6b7d;
   --high: #a4243b;
-  --medium: #a86a1c;
+  --medium: #9a6118;
   --low: #4a6b8a;
   font-family: Sora, Inter, ui-sans-serif, system-ui, sans-serif;
   color: var(--ink);
@@ -30,6 +30,9 @@ body { margin: 0; min-width: 320px; min-height: 100vh; }
   padding: .7rem 1.4rem; background: #33405a; color: #cfd8e3;
 }
 .tab-on { background: var(--paper); color: var(--ink); font-weight: 600; }
+/* Drawn inside the tab, in a colour that stands out from that tab's own background. */
+.tab:focus-visible { outline: 2px solid #f8fafc; outline-offset: -4px; }
+.tab-on:focus-visible { outline-color: var(--ink); }
 
 .tab-panel { padding: 2rem var(--gutter) 4rem; max-width: 100%; }
 
@@ -52,6 +55,7 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
 .turn-sent, .turn-reply { margin: 0 0 .35rem; padding: .7rem 1rem; border-radius: .5rem; }
 .turn-sent { background: var(--ink); color: #f8fafc; white-space: pre-wrap; }
 .turn-reply { background: var(--card); border: 1px solid var(--line); }
+.turn-waiting { color: var(--muted); font-style: italic; }
 
 .chat-form { display: grid; gap: .5rem; max-width: 46rem; }
 .chat-form label { font-weight: 600; }
@@ -75,7 +79,8 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
 
 /* Report */
 .report { background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: 1.5rem; margin-top: 1.5rem; }
-.report-head h3 { margin: 0 0 .25rem; font-size: 1.5rem; }
+.report-head h2 { margin: 0 0 .25rem; font-size: 1.5rem; }
+.report-policy { margin: 0 0 .25rem; font-weight: 600; }
 .report-meta { margin: 0 0 .75rem; color: var(--muted); }
 .report-count { margin: 0; font-size: 1.15rem; font-weight: 600; }
 
@@ -100,7 +105,8 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
 .finding code, .could-not-run code { background: var(--paper); padding: .1rem .4rem; border-radius: .25rem; font-size: .92em; }
 
 .could-not-run { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
-.could-not-run h4 { margin: 0 0 .5rem; }
+.could-not-run h3 { margin: 0 0 .5rem; }
+.policy-problems { margin: 1rem 0 0; padding-left: 1.2rem; line-height: 1.6; }
 .could-not-run ul { margin: 0; padding-left: 1.2rem; color: var(--muted); line-height: 1.6; }
 
 @media (max-width: 640px) {

@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Gateway, PolicyName } from '../shared/api'
 import type { Report } from '../shared/report'
+import { callGateway } from './gateway-call'
+import { askedPeriodOf } from './report-summary'
+import type { AuditedReport } from './report-summary'
 import { ReportView } from './ReportView'
 
 const POLICIES: { name: PolicyName; label: string; hint: string }[] = [
@@ -17,24 +20,36 @@ export function AuditorTab({ gateway }: { gateway: Gateway }) {
   const [from, setFrom] = useState(DEFAULT_FROM)
   const [to, setTo] = useState(DEFAULT_TO)
   const [running, setRunning] = useState(false)
-  const [report, setReport] = useState<Report | null>(null)
+  // The policy and period sent go with the report they produced. A Report
+  // names no policy, and the form may have changed since the run.
+  const [result, setResult] = useState<{ report: Report; asked: AuditedReport['period']; policy: PolicyName } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const reportHeading = useRef<HTMLHeadingElement>(null)
+
+  // Each run makes a new result, so each new report takes the focus: a screen
+  // reader reads its heading and the reader starts there.
+  useEffect(() => {
+    if (result !== null) reportHeading.current?.focus()
+  }, [result])
 
   async function run(event: React.FormEvent) {
     event.preventDefault()
     setRunning(true)
     setError(null)
-    const response = await gateway.audit({ policy, from: `${from}T00:00:00Z`, to: `${to}T00:00:00Z` })
+    const asked = { from: `${from}T00:00:00Z`, to: `${to}T00:00:00Z` }
+    const response = await callGateway(() => gateway.audit({ policy, ...asked }))
     setRunning(false)
     if (response.ok) {
-      setReport(response.report)
+      setResult({ report: response.report, asked, policy })
       return
     }
     // The old report goes with the failed run: leaving it on screen next to an
     // error invites reading it as the answer to what was just asked.
-    setReport(null)
+    setResult(null)
     setError(response.message)
   }
+
+  const periodNote = result?.report.status === 'audited' ? askedPeriodOf(result.report, result.asked) : null
 
   return (
     <section className="tab-panel">
@@ -59,11 +74,11 @@ export function AuditorTab({ gateway }: { gateway: Gateway }) {
         <div className="period">
           <label>
             From
-            <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+            <input type="date" required max={to} value={from} onChange={(event) => setFrom(event.target.value)} />
           </label>
           <label>
             To
-            <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+            <input type="date" required min={from} value={to} onChange={(event) => setTo(event.target.value)} />
           </label>
         </div>
 
@@ -82,7 +97,19 @@ export function AuditorTab({ gateway }: { gateway: Gateway }) {
           {error}
         </p>
       )}
-      {report !== null && <ReportView report={report} />}
+      {result === null && error === null && (
+        <p className="aside">The report appears here after you run the audit.</p>
+      )}
+      {result !== null && (
+        <>
+          {periodNote !== null && <p className="notice notice-period">{periodNote}</p>}
+          <ReportView
+            report={result.report}
+            policy={POLICIES.find((choice) => choice.name === result.policy)?.label ?? result.policy}
+            headingRef={reportHeading}
+          />
+        </>
+      )}
     </section>
   )
 }

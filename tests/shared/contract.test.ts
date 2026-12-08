@@ -15,8 +15,8 @@ function sample(name: string): string {
 type AuditedReport = Extract<Report, { status: 'audited' }>
 
 // Checks an example file against the Report type field by field. The stand-in
-// casts the same two files to Report; this is what holds that cast. All three
-// example files are audited reports.
+// casts the same three files to Report; this is what holds that cast. All three
+// are audited reports.
 function readReport(name: string): AuditedReport {
   const value: unknown = JSON.parse(sample(name))
   expect(value).toBeTypeOf('object')
@@ -200,6 +200,13 @@ describe('the stand-in gateway', () => {
     const relaxed = await gateway.audit({ policy: 'relaxed', from: '2026-11-01T00:00:00Z', to: '2026-12-03T00:00:00Z' })
     expect(strict).toStrictEqual({ ok: true, report: readReport('report.strict.example.json') })
     expect(relaxed).toStrictEqual({ ok: true, report: readReport('report.relaxed.example.json') })
+  })
+
+  it('answers with the could-not-run example when asked for exactly its period, under either policy', async () => {
+    const period = { from: '2026-12-01T00:00:00Z', to: '2026-12-02T00:00:00Z' }
+    const expected = { ok: true, report: readReport('report.could-not-run.example.json') }
+    expect(await gateway.audit({ policy: 'strict', ...period })).toStrictEqual(expected)
+    expect(await gateway.audit({ policy: 'relaxed', ...period })).toStrictEqual(expected)
   })
 
   it('answers a chat message without sending it anywhere', async () => {
