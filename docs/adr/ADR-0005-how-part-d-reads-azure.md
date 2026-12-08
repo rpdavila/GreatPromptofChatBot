@@ -54,9 +54,46 @@ change what a report says. This records them so they are not re-decided.
 
 - Part C must handle `deleteAfterDays: null` as a deviation under every policy.
 - Rule 5's 404 case may become "never deleted" if a live call shows that Azure
-  answers 404 for an account with no policy, distinguishably from a wrong name. That call has not been made: no Azure
-  resource exists.
+  answers 404 for an account with no policy, distinguishably from a wrong name.
+  **That call has now been made, and the two are distinguishable.** See the
+  amendment below.
 - The account location is compared lower-cased without spaces, because no
   Microsoft page states its format.
 - The Cognitive Services API version is `2024-10-01`, the newest the REST
   reference documents for these GETs; the template reference lists newer ones.
+
+## Amendment, 2026-12-08: the 404 call was made
+
+Added on the `azure-resources` branch, by Claude Code, while building the Azure
+resources ADR-0006 manages. **Rule 5 is unchanged.** This records an
+observation the decision above asked for and could not get, because when it was
+written no Azure resource existed. Changing the ruling is for whoever owns part
+D.
+
+`stdataflowauditortfstate`, the Terraform state backend created on 2026-12-08,
+is a real storage account with no management policy, which is the case rule 5
+could not test. Both GETs below used the API version in
+`src/settings/azure-settings.ts`, `2026-09-01`:
+
+| Case | Status | `error.code` |
+| --- | --- | --- |
+| Real account, no management policy | 404 | `ManagementPolicyNotFound` |
+| Storage account name that does not exist | 404 | `ResourceNotFound` |
+
+The messages differ too: "No ManagementPolicy found for account
+stdataflowauditortfstate" against "The Resource
+'Microsoft.Storage/storageAccounts/stnosuchaccount9173' ... was not found".
+
+So the status code alone is not enough, as rule 5 says, but the body
+distinguishes the two cases. Part D could report `deleteAfterDays: null`, kept
+forever, for `ManagementPolicyNotFound` and keep could-not-run for everything
+else, which is the stricter reading: ADR-0004 wanted "with no rule at all ...
+lands as could not run" so that a missing rule is never silently read as a
+pass, and a fact of "kept forever" is a deviation under both sample policies
+rather than a skipped check.
+
+Two cautions before anybody acts on this. The error code is not documented on
+the Microsoft page rule 5 cites; it was read off a live answer in one
+subscription on one day, which is weaker evidence than a documented contract
+and can change without notice. And a 403 from a missing role still answers
+before any of this, so the could-not-run path stays necessary.

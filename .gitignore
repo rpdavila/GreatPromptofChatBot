@@ -11,3 +11,19 @@ test-results/
 .claude/launch.json
 .claude/settings.local.json
 .claude/worktrees/
+
+# Terraform. The state file holds every value the provider read back, so it
+# never gets committed; .terraform.lock.hcl does, because it pins the provider
+# version the way package-lock.json pins the dependencies.
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfvars
+
+# A saved plan embeds the state it was made from, so it carries the storage
+# account keys and connection strings the provider reads back. These are the
+# names "terraform plan -out=" is usually given; *.tfplan alone catches none of
+# them.
+infra/*.tfplan
+infra/tfplan
+infra/plan.out
