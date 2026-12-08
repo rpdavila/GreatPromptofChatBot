@@ -1,9 +1,11 @@
 {
+  "status": "audited",
   "schema_version": 1,
   "company": "Musterhandel GmbH (fictional)",
   "period": { "from": "2026-12-01T00:00:00Z", "to": "2026-12-02T00:00:00Z" },
   "events_examined": 1,
-  "unreadable_events": 2,
+  "unreadable_events": { "broken_json": 1, "unsupported_version": 1, "missing_or_wrong_field": 0, "unexpected_field": 0 },
+  "checks_run": ["approved_destinations", "never_send"],
   "findings": [],
   "checks_that_could_not_run": [
     {

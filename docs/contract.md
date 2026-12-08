@@ -28,7 +28,7 @@ part's folder: that is what the `Gateway` type below is for.
 | `Event` | `src/shared/event.ts` | `samples/events.example.jsonl` |
 | `Policy` | `src/shared/policy.ts` | `samples/policy.strict.yaml`, `samples/policy.relaxed.yaml` |
 | `Finding`, `CheckResult`, `Report` | `src/shared/report.ts` | `samples/report.strict.example.json`, `samples/report.relaxed.example.json`, `samples/report.could-not-run.example.json` |
-| The endpoints | `src/shared/api.ts` | none; the stand-in answers with the strict and relaxed files above |
+| The endpoints | `src/shared/api.ts` | none; the stand-in answers with the three example reports above |
 
 `Event` and `Policy` are transcriptions of `docs/formats.md`, not a redesign.
 If the two disagree, `docs/formats.md` and `samples/` win.
@@ -40,11 +40,21 @@ reader returns on the sample logs. The strict and relaxed files are the same
 events under the two policies, which is the demo
 `docs/project-brief.md` asks for: a different report with no code change.
 The third file is the degraded case the brief insists on: lines that could not
-be read, and checks that could not run. The stand-in does not serve it, because
-there is no policy name for "the day the role assignment was wrong". The front
-end will render it from the file in its own tests, so the degraded display is
-built and seen before anything can produce it for real. The front end is still
-the template's placeholder today.
+be read, and checks that could not run. There is no policy name for "the day
+the role assignment was wrong", so the stand-in serves it by its own period
+instead: an audit asked for exactly 2026-12-01 to 2026-12-02, under either
+policy, gets this file. It has no findings, so it reads the same under both.
+That way the degraded display can be seen in the app before anything can
+produce it for real.
+
+A `Report` is one of two kinds, told apart by `status`. An `audited` report
+is the one above; it names every check that ran in `checks_run`, with or
+without findings, so between `checks_run` and `checks_that_could_not_run`
+each rule appears once. Its `unreadable_events` counts the unreadable lines
+per reason, the same four reasons the event reader counts
+(`src/auditor/event-reader.ts`). A `policy_invalid` report means no audit
+ran: it carries only `policy_problems`, every problem the policy loader
+found. The three example files are all `audited`.
 
 `CheckResult` is what one of part C's checks returns before the report is
 assembled from them. It does not appear in a `Report`: the report keeps the
