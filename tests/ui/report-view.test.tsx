@@ -36,6 +36,12 @@ describe('ReportView', () => {
     expect(html).toContain('aria-label="Warnings"')
   })
 
+  it('marks each warning with a visible word, not only its colour', () => {
+    const html = render({ ...REPORT, warnings: ['First warning.', 'Second warning.'] })
+    expect(html).toContain('<strong>Warning:</strong> First warning.')
+    expect(html).toContain('<strong>Warning:</strong> Second warning.')
+  })
+
   it('shows no warning list when there is nothing to warn of', () => {
     expect(render(REPORT)).not.toContain('aria-label="Warnings"')
   })

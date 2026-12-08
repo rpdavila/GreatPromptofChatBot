@@ -54,7 +54,9 @@ export function ReportView({
         <ul className="report-warnings" aria-label="Warnings">
           {report.warnings.map((warning) => (
             <li key={warning} className="notice notice-warning">
-              {warning}
+              {/* A visible word, so a warning does not depend on colour or on
+                  a screen reader announcing the list's label. */}
+              <strong>Warning:</strong> {warning}
             </li>
           ))}
         </ul>
