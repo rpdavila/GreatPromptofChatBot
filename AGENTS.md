@@ -174,11 +174,9 @@ deliberate interface and never reach inside. A business rule lives in exactly ON
 place; if you find yourself writing the same decision in a second file, that is a
 defect, not thoroughness.
 
-This branch has no domain module yet - see section 8. The `example` branch's
-`src/report-triage/` is a worked instance of the principle: it owns what a verdict
-is, which verdict may follow which, what a valid report looks like, and where
-reports are stored, and the user interface knows none of that. Detail:
-`rules/coding-standards.md` and, on that branch, `docs/adr/ADR-0001-*.md`.
+Here the modules are the parts in `docs/contract.md` section 1: each part reads
+`src/shared/` and its own folder, never another part's. Detail:
+`rules/coding-standards.md`.
 
 ---
 
@@ -205,16 +203,16 @@ line already says.
 
 ## 8. What this repository is
 
-A clean workflow shell, not an application. `src/` holds a one-page placeholder and
-`tests/` holds one placeholder test per harness (unit and browser), each named and
-commented as something to delete once real code exists to test. There is no product
-here yet - that is the point, not an oversight.
+The Data-Flow Auditor: a gateway between staff and a company AI model, and an
+auditor that measures what was sent against the company's own policy file.
+`docs/project-brief.md` is the brief, `docs/contract.md` the shapes and the
+work split, and `docs/adr/` the decisions. What is built and what is not changes
+every few hours: read `README.md` ("What runs today"), the top of `WORK_LOG.md`,
+and `git log`, and trust the code over any of them (`rules/facts-only.md`).
 
-**The toolchain is ready.** TypeScript, ESLint, Vitest, Playwright and the CI
-workflow all run today, against the placeholder, exactly as they will against
-whatever gets built here next. `npm run verify` passing on a fresh clone is a fact
-about the harness, not about a feature.
+**The toolchain checks all of it.** TypeScript, ESLint, Vitest, Playwright and the
+CI workflow run against the real code. `npm run verify` passing is a fact about the
+assertions somebody wrote, not about the behaviours nobody asserted.
 
-**The `example` branch holds a finished worked example** - a small phishing-report
-triage queue, built with this same workflow end to end. Look there to see what a
-finished change through this process looks like before you build your own.
+This repository has no `example` branch; the template it came from does
+(`README.md`, "A finished example").
