@@ -29,7 +29,7 @@ part's folder: that is what the `Gateway` type below is for.
 | `Event` | `src/shared/event.ts` | `samples/events.example.jsonl` |
 | `Policy` | `src/shared/policy.ts` | `samples/policy.strict.yaml`, `samples/policy.relaxed.yaml` |
 | `Finding`, `CheckResult`, `Report` | `src/shared/report.ts` | `samples/report.strict.example.json`, `samples/report.relaxed.example.json`, `samples/report.could-not-run.example.json` |
-| The endpoints | `src/shared/api.ts` | none; the stand-in answers with the three example reports above |
+| The endpoints | `src/shared/api.ts` | none; part B's audit gives the strict and relaxed example reports above from the example log and the observed fake Azure settings |
 | `AzureSettings`, `DeploymentFact`, `RetentionFact`, `SettingRead` | `src/shared/azure-settings.ts` | none; part D reads them from Azure (`src/settings/azure-settings.ts`) |
 
 `AzureSettings` is what part D returns and part C judges: the facts behind
@@ -48,13 +48,11 @@ events under the two policies, which is the demo
 `docs/project-brief.md` asks for: a different report with no code change.
 The third file is the degraded case the brief insists on: lines that could not
 be read, and checks that could not run. There is no policy name for "the day
-the role assignment was wrong", so the stand-in serves it by its own period
-instead: an audit asked for exactly 2026-12-01 to 2026-12-02, under either
-policy, gets this file. It has no findings, so it reads the same under both.
-That way the degraded display can be seen in the app before anything can
-produce it for real. Part B's audit now produces it for real: the browser
-tests start a second dev server over `samples/events.invalid.example.jsonl`
-with `AZURE_SETTINGS=unreadable` (`playwright.config.ts`).
+the role assignment was wrong": it is a server started over
+`samples/events.invalid.example.jsonl` with `AZURE_SETTINGS=unreadable`,
+asked for 2026-12-01 to 2026-12-02. The browser tests start one on port 4174
+(`playwright.config.ts`). Its reasons are the fake's own sentences; the example
+file's are part D's, read when Azure answered 403.
 
 A `Report` is one of two kinds, told apart by `status`. An `audited` report
 is the one above; it names every check that ran in `checks_run`, with or
@@ -177,9 +175,9 @@ implementation it has, so part A is built and shown before parts B and C
 exist, and part B replaces the stand-in without the front end changing. The
 page holds `src/ui/http-gateway.ts`, which POSTs to the two endpoints;
 `npm run dev` and `npm run preview` answer them through
-`src/server/api-routes.ts` with the stand-in behind it (`vite.config.ts`), so
-the HTTP leg is already the real one. Since part B's audit exists, the stand-in
-answers only the chat (`src/server/server-gateway.ts`). This
+`src/server/api-routes.ts` (`vite.config.ts`), so the HTTP leg is already the
+real one. Behind it, `src/server/server-gateway.ts` holds part B's audit and,
+until part B's chat exists, the stand-in's chat. This
 is the same shape ADR-0004 chose for the model client: one narrow interface,
 a real implementation and a fake, with the tests on the fake.
 

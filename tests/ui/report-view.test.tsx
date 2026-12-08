@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { Report } from '../../src/shared/report'
 import { ReportView } from '../../src/ui/ReportView'
 
-// No stand-in path serves a report with warnings until the report builder
-// exists, so the screen is rendered here directly.
+// No browser test asks for a report with warnings, so the screen is rendered
+// here directly.
 const REPORT: Report = {
   status: 'audited',
   schema_version: 1,
