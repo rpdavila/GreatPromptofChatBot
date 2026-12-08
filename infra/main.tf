@@ -70,8 +70,9 @@ resource "azurerm_storage_account" "logs" {
   # allow_nested_items_to_be_public is the one that matters: the provider
   # defaults it to true, so without this line blobs in an account whose whole
   # job is holding an audit log could be made public. min_tls_version matches
-  # the provider's own default and is written out because the live account,
-  # created by hand, sits at the Azure default of TLS1_0 instead.
+  # the provider's own default and is written out because the account was
+  # created by hand at the Azure default of TLS1_0 and had to be moved off it;
+  # applied 2026-12-08.
   allow_nested_items_to_be_public = false
   min_tls_version                 = "TLS1_2"
 

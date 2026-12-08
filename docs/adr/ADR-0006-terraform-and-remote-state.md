@@ -107,8 +107,9 @@ Two resources created once and documented is the smaller cost.
 - **A shell script of `az` commands to destroy and recreate.** Simpler, no state
   file to protect, no provider to pin. Rejected because it answers only half the
   ask: it can tear down and build, but it cannot say what currently exists or
-  what would change, and the one difference this configuration surfaces (the TLS
-  floor) is exactly the kind of thing such a script would hide.
+  what would change, and the difference this configuration surfaced on day one
+  (the storage account's TLS floor) is exactly the kind of thing such a script
+  would hide.
 - **Bicep or ARM templates.** The strongest alternative and the one not tested:
   Azure-native, no state file to protect, no keys at rest, and the live resource
   graph is the state. Not chosen because Terraform was what was asked for and
@@ -135,12 +136,12 @@ Two resources created once and documented is the smaller cost.
   has not been observed. No full destroy and rebuild has been run. If the purge
   does not work, `shop-ai` is unavailable for up to 48 hours and with it the
   only destination both sample policies approve.
-- **One difference is pending on purpose.** The storage account was created by
-  hand at the Azure default `min_tls_version` of `TLS1_0`; the configuration
-  says `TLS1_2`. Until somebody applies, `terraform plan` shows that one change.
-  A rebuilt account gets `TLS1_2` from the start. For anybody other than the
-  owner it is two: `budget_contact_emails` is their own address and not the one
-  the live budget carries.
+- **The one pending difference has been applied.** The storage account was
+  created by hand at the Azure default `min_tls_version` of `TLS1_0`; the
+  configuration said `TLS1_2`, and `terraform apply` on 2026-12-08 moved it.
+  `terraform plan` now reports no changes. For anybody other than the owner it
+  still reports one, because `budget_contact_emails` is their own address and
+  not the one the live budget carries.
 - **Deleting the backend's two resources loses the state**, and nothing in
   Terraform will stop that, because nothing in Terraform owns them.
   Recoverable: `infra/README.md` records the resource ID patterns and
@@ -163,8 +164,10 @@ Observed on 2026-12-08, in this subscription, not recalled:
 
 - **The fourteen resources.** `terraform plan -destroy` lists fourteen and
   nothing else; all fourteen were imported, each returning success.
-- **`terraform plan` reports one change**, `min_tls_version` `TLS1_0` to
-  `TLS1_2`, and nothing more.
+- **`terraform plan` reported exactly one change**, `min_tls_version` `TLS1_0`
+  to `TLS1_2`, and nothing more. It was applied from a saved plan later the
+  same day: `0 added, 1 changed, 0 destroyed`, the account now reports
+  `TLS1_2`, and `plan` says the infrastructure matches the configuration.
 - **The state really does hold credentials.** Field names read out of the local
   state file include `primary_access_key`, `secondary_access_key` and
   `primary_connection_string` for the storage account.

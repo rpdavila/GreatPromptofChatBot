@@ -181,10 +181,11 @@ path, and the call then fails without naming the scope or the cause.
   them correctly. That a `destroy` followed by an `apply` returns the same
   resources, subdomain included, is reasoned from the provider's documented
   purge behaviour and has not been observed.
-- **One deliberate difference remains.** The storage account was created by
-  hand with `min_tls_version` at the Azure default of `TLS1_0`; this
-  configuration says `TLS1_2`. Until somebody applies it, `terraform plan`
-  shows that one change. A rebuilt account gets `TLS1_2` from the start.
+- **Nothing is pending.** The storage account was created by hand at the Azure
+  default `min_tls_version` of `TLS1_0`; `terraform apply` moved it to `TLS1_2`
+  on 2026-12-08 and `terraform plan` now reports no changes. For anybody other
+  than the owner it still reports one, because `budget_contact_emails` is their
+  own address and not the one the live budget carries.
 - **No inference call has been made.** The deployment reports `Succeeded`; that
   it answers is not observed.
 - **The live budget stops evaluating on 2027-12-01.** It was created by hand
