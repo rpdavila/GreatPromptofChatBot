@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { parse, stringify } from 'yaml'
 import { buildReport } from '../../src/auditor/report-builder'
 import {
+  EMPTY_ALLOWED_DEPLOYMENT_TYPES_WARNING,
   EMPTY_APPROVED_DESTINATIONS_WARNING,
   EMPTY_NEVER_SEND_WARNING,
   NO_EVENTS_WARNING,
-  NOT_BUILT_YET,
 } from '../../src/auditor/wording'
+import type { AzureSettings } from '../../src/shared/azure-settings'
 import type { Report } from '../../src/shared/report'
 
 const STRICT_TEXT = readFileSync(new URL('../../samples/policy.strict.yaml', import.meta.url), 'utf8')
@@ -17,6 +18,13 @@ function policyWith(changes: Record<string, unknown>): string {
 }
 
 const PERIOD = { from: '2026-11-01T00:00:00Z', to: '2026-12-01T00:00:00Z' }
+
+// Settings the strict policy accepts, so the Azure rules add no finding unless
+// a test changes them.
+const SETTINGS: AzureSettings = {
+  deployment: { ok: true, fact: { label: 'regional', sku: 'Standard', location: 'germanywestcentral' } },
+  retention: { ok: true, fact: { deleteAfterDays: 90 } },
+}
 
 function line(time: string, changes: Record<string, unknown> = {}): string {
   return JSON.stringify({
@@ -42,13 +50,13 @@ function audited(report: Report): Audited {
   return report
 }
 
-function build(eventsText: string, policyText = STRICT_TEXT, period = PERIOD): Audited {
-  return audited(buildReport(policyText, eventsText, period))
+function build(eventsText: string, policyText = STRICT_TEXT, period = PERIOD, settings = SETTINGS): Audited {
+  return audited(buildReport(policyText, eventsText, period, settings))
 }
 
 describe('buildReport', () => {
   it('gives a policy_invalid report with every problem when the policy does not load', () => {
-    const report = buildReport(policyWith({ schema_version: 2, company: 7 }), line('2026-11-02T00:00:00Z'), PERIOD)
+    const report = buildReport(policyWith({ schema_version: 2, company: 7 }), line('2026-11-02T00:00:00Z'), PERIOD, SETTINGS)
     expect(report).toStrictEqual({
       status: 'policy_invalid',
       schema_version: 1,
@@ -56,16 +64,45 @@ describe('buildReport', () => {
     })
   })
 
-  it('names the company and the period, and lists the two Azure checks as could not run', () => {
+  it('names the company and the period, and runs all four checks', () => {
     const report = build(line('2026-11-02T00:00:00Z'))
     expect(report.company).toBe('Musterhandel GmbH (fictional)')
     expect(report.period).toStrictEqual(PERIOD)
+    expect(report.checks_run).toStrictEqual([
+      'approved_destinations',
+      'allowed_deployment_types',
+      'never_send',
+      'max_log_retention_days',
+    ])
+    expect(report.checks_that_could_not_run).toStrictEqual([])
+    expect(report.findings).toStrictEqual([])
+    expect(report.warnings).toStrictEqual([])
+  })
+
+  it('lists a setting part D could not read as could not run, with its reason, and still runs the rest', () => {
+    const settings: AzureSettings = {
+      deployment: { ok: false, reason: 'deployment reason' },
+      retention: { ok: false, reason: 'retention reason' },
+    }
+    const report = build(line('2026-11-02T00:00:00Z'), STRICT_TEXT, PERIOD, settings)
     expect(report.checks_run).toStrictEqual(['approved_destinations', 'never_send'])
     expect(report.checks_that_could_not_run).toStrictEqual([
-      { rule: 'allowed_deployment_types', reason: NOT_BUILT_YET },
-      { rule: 'max_log_retention_days', reason: NOT_BUILT_YET },
+      { rule: 'allowed_deployment_types', reason: 'deployment reason' },
+      { rule: 'max_log_retention_days', reason: 'retention reason' },
     ])
-    expect(report.warnings).toStrictEqual([])
+  })
+
+  it('sorts the Azure findings in with the others, by priority then rule order', () => {
+    const settings: AzureSettings = {
+      deployment: { ok: true, fact: { label: 'global', sku: 'GlobalStandard', location: 'germanywestcentral' } },
+      retention: { ok: true, fact: { deleteAfterDays: 180 } },
+    }
+    const report = build(line('2026-11-02T00:00:00Z', { destination: 'x.example' }), STRICT_TEXT, PERIOD, settings)
+    expect(report.findings.map((finding) => [finding.priority, finding.rule])).toStrictEqual([
+      ['high', 'approved_destinations'],
+      ['high', 'allowed_deployment_types'],
+      ['medium', 'max_log_retention_days'],
+    ])
   })
 
   describe('the period', () => {
@@ -149,9 +186,20 @@ describe('buildReport', () => {
       expect(report.findings.map((finding) => [finding.rule, finding.value])).toStrictEqual([['approved_destinations', '[]']])
     })
 
+    it('states an empty allowed_deployment_types, which makes any deployment a finding', () => {
+      const report = build(line('2026-11-02T00:00:00Z'), policyWith({ allowed_deployment_types: [] }))
+      expect(report.warnings).toStrictEqual([EMPTY_ALLOWED_DEPLOYMENT_TYPES_WARNING])
+      expect(report.findings.map((finding) => [finding.rule, finding.value])).toStrictEqual([['allowed_deployment_types', '[]']])
+    })
+
     it('lists the warnings in their fixed order when several apply', () => {
-      const report = build('', policyWith({ never_send: [], approved_destinations: [] }))
-      expect(report.warnings).toStrictEqual([NO_EVENTS_WARNING, EMPTY_NEVER_SEND_WARNING, EMPTY_APPROVED_DESTINATIONS_WARNING])
+      const report = build('', policyWith({ never_send: [], approved_destinations: [], allowed_deployment_types: [] }))
+      expect(report.warnings).toStrictEqual([
+        NO_EVENTS_WARNING,
+        EMPTY_NEVER_SEND_WARNING,
+        EMPTY_APPROVED_DESTINATIONS_WARNING,
+        EMPTY_ALLOWED_DEPLOYMENT_TYPES_WARNING,
+      ])
     })
   })
 

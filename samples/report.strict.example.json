@@ -19,8 +19,8 @@
       "rule": "allowed_deployment_types",
       "value": "[data_zone_eu, regional]",
       "priority": "high",
-      "seen": "The deployment behind shop-ai.openai.azure.com is GlobalStandard, which is the global type",
-      "recommendation": "Send the traffic to a Data Zone deployment in an EU member nation, or add global to allowed_deployment_types if the company approves it"
+      "seen": "The Azure OpenAI deployment is GlobalStandard, which is global, not in allowed_deployment_types",
+      "recommendation": "Move the deployment to data_zone_eu or regional, or add global to allowed_deployment_types if the company decides to"
     },
     {
       "rule": "never_send",
@@ -61,8 +61,8 @@
       "rule": "max_log_retention_days",
       "value": "90",
       "priority": "medium",
-      "seen": "The storage account deletes event blobs after 180 days",
-      "recommendation": "Set the storage account to delete event blobs after 90 days"
+      "seen": "The storage account is set to delete the event log after 180 days, more than max_log_retention_days",
+      "recommendation": "Set the storage account to delete the event log after 90 days or fewer, or raise max_log_retention_days if the company decides to"
     }
   ],
   "checks_that_could_not_run": []

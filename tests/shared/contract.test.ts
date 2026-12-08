@@ -5,9 +5,11 @@ import { readEvents } from '../../src/auditor/event-reader'
 import { checkNeverSend } from '../../src/auditor/never-send'
 import { loadPolicy } from '../../src/auditor/policy-loader'
 import { buildReport } from '../../src/auditor/report-builder'
-import { NOT_BUILT_YET } from '../../src/auditor/wording'
 import { createStandInGateway } from '../../src/gateway/stand-in'
+import { readAzureSettings } from '../../src/settings/azure-settings'
+import type { ArmGet, AzureSettingsTarget } from '../../src/settings/azure-settings'
 import type { PolicyName } from '../../src/shared/api'
+import type { AzureSettings } from '../../src/shared/azure-settings'
 import { PRIORITIES, RULES } from '../../src/shared/policy'
 import type { DeploymentType, Policy, Rule } from '../../src/shared/policy'
 import type { Report } from '../../src/shared/report'
@@ -163,33 +165,42 @@ describe('the example reports against the event logs they are taken from', () =>
     }
   })
 
-  // The report builder reproduces each example report, with one difference
-  // until the Azure checks exist: their two rules are could-not-run instead of
-  // run, so their findings are missing. When those checks arrive, this becomes
-  // "equals the example file".
-  const AZURE_RULES: Rule[] = ['allowed_deployment_types', 'max_log_retention_days']
+  // The report builder reproduces each example report exactly, from the
+  // sample files and the Azure settings ADR-0004 fixes: one GlobalStandard
+  // deployment and event log blobs deleted after 180 days.
+  const OBSERVED_SETTINGS: AzureSettings = {
+    deployment: { ok: true, fact: { label: OBSERVED_DEPLOYMENT_TYPE, sku: 'GlobalStandard', location: 'germanywestcentral' } },
+    retention: { ok: true, fact: { deleteAfterDays: OBSERVED_RETENTION_DAYS } },
+  }
 
   it.each([
     ['report.strict.example.json', 'policy.strict.yaml'],
     ['report.relaxed.example.json', 'policy.relaxed.yaml'],
-  ])('%s is what the report builder gives, apart from the two Azure rules', (name, policyFile) => {
+  ])('%s is exactly what the report builder gives', (name, policyFile) => {
     const example = readReport(name)
-    const built = buildReport(sample(policyFile), sample('events.example.jsonl'), example.period)
-    expect(built).toStrictEqual({
-      ...example,
-      checks_run: example.checks_run.filter((rule) => !AZURE_RULES.includes(rule)),
-      findings: example.findings.filter((finding) => !AZURE_RULES.includes(finding.rule)),
-      checks_that_could_not_run: AZURE_RULES.map((rule) => ({ rule, reason: NOT_BUILT_YET })),
-    })
+    const built = buildReport(sample(policyFile), sample('events.example.jsonl'), example.period, OBSERVED_SETTINGS)
+    expect(built).toStrictEqual(example)
   })
 
-  it('report.could-not-run.example.json has the period and counts the report builder gives', () => {
+  // The day the role assignment was wrong. The reasons come from part D itself,
+  // answered 403 on every read, rather than retyped here, so rewording them in
+  // src/settings/azure-settings.ts fails this test until the example follows.
+  it('report.could-not-run.example.json is exactly what the report builder gives when Azure answers 403', async () => {
     const example = readReport('report.could-not-run.example.json')
-    const built = buildReport(sample('policy.strict.yaml'), sample('events.invalid.example.jsonl'), example.period)
-    if (built.status !== 'audited') throw new Error('expected an audited report')
-    expect(built.period).toStrictEqual(example.period)
-    expect(built.events_examined).toBe(example.events_examined)
-    expect(built.unreadable_events).toStrictEqual(example.unreadable_events)
+    const forbidden: ArmGet = () => Promise.resolve(new Response(null, { status: 403 }))
+    const target: AzureSettingsTarget = {
+      auditorClientId: 'auditor',
+      subscriptionId: 'sub',
+      resourceGroup: 'rg',
+      openAiAccount: 'shop-ai',
+      deployment: 'chat',
+      storageAccount: 'shoplogs',
+      eventLogPrefix: 'events/',
+      eventBlobType: 'appendBlob',
+    }
+    const settings = await readAzureSettings(target, forbidden)
+    const built = buildReport(sample('policy.strict.yaml'), sample('events.invalid.example.jsonl'), example.period, settings)
+    expect(built).toStrictEqual(example)
   })
 
   it('counts the readable and unreadable lines of events.invalid.example.jsonl', () => {
