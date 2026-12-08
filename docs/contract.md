@@ -12,7 +12,7 @@ One folder per part, plus one for the shapes they share.
 
 | Folder | Part | Holds |
 |---|---|---|
-| `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`, `azure-settings.ts`. The shapes, the lists their types are read off, and one constant. |
+| `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`, `azure-settings.ts`, `time.ts`. The shapes, the lists their types are read off, one constant, and the one timestamp rule two parts apply. |
 | `src/ui/` | A, front end | The chat tab, the auditor tab with the policy picker, the report display. |
 | `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `stand-in.ts`. |
 | `src/auditor/` | C | Policy loader, event reader, the four checks, building the report. |
