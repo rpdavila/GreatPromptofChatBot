@@ -106,7 +106,7 @@ Every tracked file, and why it is there:
 │   │   ├── audit.ts                   - /api/audit: refuses a bad policy or period, then runs the report builder
 │   │   ├── event-store.ts             - where the event log is kept: today a local file
 │   │   ├── settings-source.ts         - where an audit gets the Azure settings: two fakes today
-│   │   └── stand-in.ts                - answers the chat until part B's chat exists
+│   │   └── stand-in.ts                - the Step 0 stand-in; the server still uses its chat
 │   ├── auditor/                       - part C
 │   │   ├── event-reader.ts            - reads the event log and counts the lines it could not read
 │   │   ├── policy-loader.ts           - reads the policy file and reports every problem at once

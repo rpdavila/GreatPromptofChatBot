@@ -38,7 +38,7 @@ describe('the period a report says it covers', () => {
   })
 
   it('shows the report period and not the one that was asked for', () => {
-    // The stand-in ignores the request and answers with a fixed period, so a
+    // A gateway may answer for another period, as the stand-in does, so a
     // screen that echoed its own input would claim an audit it did not get.
     const answered = reportWith({ period: { from: '2026-01-05T00:00:00Z', to: '2026-01-06T00:00:00Z' } })
     expect(periodOf(answered)).toBe('2026-01-05 to 2026-01-06')

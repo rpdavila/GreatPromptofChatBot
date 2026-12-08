@@ -13,8 +13,8 @@ function count(n: number, one: string, many: string): string {
 }
 
 // The period the report says it covers, which is not necessarily the period
-// that was asked for: the stand-in ignores the request and answers with a
-// fixed one. The screen shows what the report audited, never what it sent.
+// that was asked for: a gateway may answer for another period, as the stand-in
+// does. The screen shows what the report audited, never what it sent.
 export function periodOf(report: AuditedReport): string {
   return `${report.period.from.slice(0, 10)} to ${report.period.to.slice(0, 10)}`
 }

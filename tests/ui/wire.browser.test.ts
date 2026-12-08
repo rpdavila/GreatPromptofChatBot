@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 // The page and its gateway connected over HTTP: what goes on the wire, and what
 // the page does when the other end does not answer. The dev server answers
-// /api/* with the stand-in behind src/server/api-routes.ts.
+// /api/* with src/server/server-gateway.ts behind src/server/api-routes.ts.
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')

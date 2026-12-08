@@ -12,7 +12,8 @@ export type EventStore = {
 
 // The demo's local log (docs/project-brief.md, "Where the logs are stored").
 // When the file does not exist yet it starts as a copy of `seedPath`, so a
-// fresh checkout shows the example events; deleting the file resets it.
+// fresh checkout shows the example events; deleting the file and restarting
+// the server resets it.
 export function createLocalFileStore(path: string, seedPath: string): EventStore {
   mkdirSync(dirname(path), { recursive: true })
   try {
