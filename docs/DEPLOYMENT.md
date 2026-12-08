@@ -67,6 +67,13 @@ project kind (`AGENTS.md` section 3):
 
 ## Option: Azure
 
+**These resources are managed by Terraform in `infra/` now.** Change them there,
+not with the commands below: `infra/README.md` is the live procedure, and this
+section is the record of how they were built the first time, kept because
+ADR-0004 and this file's own "Other hosts" rule ask for it. Running these
+commands again against a subscription that already has them creates a second
+set, or a set that `terraform plan` then wants to destroy.
+
 The decisions behind every resource below are
 `docs/adr/ADR-0004-azure-demo-decisions.md`. This section is only the procedure,
 written after it ran on 2026-12-08 against subscription
@@ -197,7 +204,18 @@ az rest --method put \
   --body @budget.json
 ```
 
-`startDate` must be the first day of a month.
+`startDate` must be the first day of a month. `budget.json`:
+
+```json
+{ "properties": {
+    "category": "Cost", "amount": 20, "timeGrain": "Monthly",
+    "timePeriod": { "startDate": "2026-12-01T00:00:00Z", "endDate": "2027-12-01T00:00:00Z" },
+    "notifications": {
+      "actual-80-percent":  { "enabled": true, "operator": "GreaterThan", "threshold": 80,
+                              "thresholdType": "Actual", "contactEmails": [ "<you@example.com>" ] },
+      "actual-100-percent": { "enabled": true, "operator": "GreaterThan", "threshold": 100,
+                              "thresholdType": "Actual", "contactEmails": [ "<you@example.com>" ] } } } }
+```
 
 ### What is not done
 

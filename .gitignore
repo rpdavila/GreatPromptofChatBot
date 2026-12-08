@@ -18,7 +18,12 @@ test-results/
 infra/.terraform/
 infra/*.tfstate
 infra/*.tfstate.*
-infra/.terraform.tfstate.lock.info
 infra/*.tfvars
-!infra/*.tfvars.example
+
+# A saved plan embeds the state it was made from, so it carries the storage
+# account keys and connection strings the provider reads back. These are the
+# names "terraform plan -out=" is usually given; *.tfplan alone catches none of
+# them.
 infra/*.tfplan
+infra/tfplan
+infra/plan.out

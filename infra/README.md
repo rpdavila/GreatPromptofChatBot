@@ -14,6 +14,7 @@ Written against Terraform 1.15.8 and the `azurerm` provider 4.81.0, which
 ## First time on a machine
 
 ```bash
+az login                                       # the provider needs a signed-in account
 cp terraform.tfvars.example terraform.tfvars   # then fill it in
 terraform init
 ```
@@ -34,6 +35,12 @@ Check the endpoint rather than the resource name. It must read
 exactly that one destination and the gateway writes the host it sent to. A
 different host makes every report carry a destination deviation at high
 priority.
+
+After a rebuild this check is not optional. A purged subdomain is immediately
+claimable by anybody across `*.openai.azure.com`, so if the rebuild did not get
+`shop-ai` back, the name may now belong to a stranger, and a gateway still
+pointed at the old endpoint would send prompt text and a bearer token to a host
+somebody else owns.
 
 ## Tear down
 
@@ -92,8 +99,12 @@ path, and the call then fails without naming the scope or the cause.
   not exist yet, so there is nothing to deploy to them. ADR-0004 decides both;
   they belong here once there is an application to put on them.
 - **The `created-on` tag.** Something outside Terraform writes it on every
-  resource created in this subscription, so the five resources that carry tags
-  ignore changes to them.
+  resource created in this subscription: all eight resource groups carry one,
+  including several created months before this directory existed, and the only
+  policy assignment visible at subscription scope is `ASC Default`, which is
+  not a tagging policy. So the five resources that carry tags ignore changes to
+  them. Without that, every apply would strip a tag and whatever writes it
+  would put it straight back.
 
 ## What is not verified
 

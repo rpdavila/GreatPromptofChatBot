@@ -7,11 +7,7 @@ resource "azurerm_resource_group" "main" {
   name     = "rg-dataflow-auditor"
   location = "germanywestcentral"
 
-  # Something outside Terraform stamps a created-on tag on every resource made
-  # in this subscription: all eight resource groups carry one, including those
-  # created months before this file existed. Terraform did not write it, so
-  # without this it would try to strip it on every apply and whatever writes it
-  # would put it back.
+  # Something outside Terraform writes a created-on tag here: see README.md.
   lifecycle {
     ignore_changes = [tags]
   }
@@ -27,11 +23,7 @@ resource "azurerm_cognitive_account" "openai" {
   sku_name              = "S0"
   custom_subdomain_name = "shop-ai"
 
-  # Something outside Terraform stamps a created-on tag on every resource made
-  # in this subscription: all eight resource groups carry one, including those
-  # created months before this file existed. Terraform did not write it, so
-  # without this it would try to strip it on every apply and whatever writes it
-  # would put it back.
+  # Something outside Terraform writes a created-on tag here: see README.md.
   lifecycle {
     ignore_changes = [tags]
   }
@@ -72,11 +64,7 @@ resource "azurerm_storage_account" "logs" {
   allow_nested_items_to_be_public = false
   min_tls_version                 = "TLS1_2"
 
-  # Something outside Terraform stamps a created-on tag on every resource made
-  # in this subscription: all eight resource groups carry one, including those
-  # created months before this file existed. Terraform did not write it, so
-  # without this it would try to strip it on every apply and whatever writes it
-  # would put it back.
+  # Something outside Terraform writes a created-on tag here: see README.md.
   lifecycle {
     ignore_changes = [tags]
   }
@@ -120,11 +108,7 @@ resource "azurerm_user_assigned_identity" "gateway" {
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
 
-  # Something outside Terraform stamps a created-on tag on every resource made
-  # in this subscription: all eight resource groups carry one, including those
-  # created months before this file existed. Terraform did not write it, so
-  # without this it would try to strip it on every apply and whatever writes it
-  # would put it back.
+  # Something outside Terraform writes a created-on tag here: see README.md.
   lifecycle {
     ignore_changes = [tags]
   }
@@ -135,11 +119,7 @@ resource "azurerm_user_assigned_identity" "auditor" {
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
 
-  # Something outside Terraform stamps a created-on tag on every resource made
-  # in this subscription: all eight resource groups carry one, including those
-  # created months before this file existed. Terraform did not write it, so
-  # without this it would try to strip it on every apply and whatever writes it
-  # would put it back.
+  # Something outside Terraform writes a created-on tag here: see README.md.
   lifecycle {
     ignore_changes = [tags]
   }
