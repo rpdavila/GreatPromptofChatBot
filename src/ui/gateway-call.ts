@@ -1,8 +1,8 @@
 import type { ApiError } from '../shared/api'
 
 // The gateway is reached over the network, and a dropped connection or a page
-// that is not JSON rejects the promise instead of answering with an ApiError. Without this the screen waits
-// on "Sending..." for good.
+// that is not JSON rejects the promise instead of answering with an ApiError.
+// Without this the screen waits on "Sending..." for good.
 export const NO_ANSWER: ApiError = {
   ok: false,
   code: 'upstream_unavailable',
