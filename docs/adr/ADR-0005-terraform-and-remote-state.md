@@ -138,7 +138,9 @@ Two resources created once and documented is the smaller cost.
 - **One difference is pending on purpose.** The storage account was created by
   hand at the Azure default `min_tls_version` of `TLS1_0`; the configuration
   says `TLS1_2`. Until somebody applies, `terraform plan` shows that one change.
-  A rebuilt account gets `TLS1_2` from the start.
+  A rebuilt account gets `TLS1_2` from the start. For anybody other than the
+  owner it is two: `budget_contact_emails` is their own address and not the one
+  the live budget carries.
 - **Deleting the backend's two resources loses the state**, and nothing in
   Terraform will stop that, because nothing in Terraform owns them.
   Recoverable: `infra/README.md` records the resource ID patterns and

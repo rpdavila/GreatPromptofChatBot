@@ -25,16 +25,24 @@ terraform init
 `terraform.tfvars` is not committed. It holds the subscription ID and the
 address the budget alert emails, neither of which belongs in the repository.
 
-**On a second machine, where the resources already exist**, stop after
-`terraform init`: an `apply` from empty state tries to create what is already
-there and fails. Read the State section below and import first.
+**There is nothing extra to do on a second machine.** State is shared, so
+`terraform init` attaches to the state that already describes the fourteen
+resources; it does not start empty and nothing needs importing. What `init`
+does need is `Storage Blob Data Contributor` on `stdataflowauditortfstate`,
+without which it fails on the backend rather than on the resources. The import
+route is for losing the state, and it is under State below.
+
+`terraform plan` is the right first command on any machine. For somebody other
+than the owner it reports two differences rather than one: the TLS floor, and
+the budget notification, because `budget_contact_emails` is their address and
+not the one the budget currently carries.
 
 ## Build
 
 ```bash
 terraform plan     # read it
 terraform apply
-terraform output   # the endpoint and the two client IDs
+terraform output   # the endpoint, the two client IDs, and the names parts B to D need
 ```
 
 Check the endpoint rather than the resource name. It must read
@@ -152,6 +160,11 @@ path, and the call then fails without naming the scope or the cause.
 - **The App Service and its built-in authentication.** Part B's endpoints do
   not exist yet, so there is nothing to deploy to them. ADR-0004 decides both;
   they belong here once there is an application to put on them.
+
+  **Until they are declared here, `terraform destroy` still deletes them.** It
+  removes `rg-dataflow-auditor`, and deleting a resource group takes everything
+  inside it, including resources Terraform has never heard of. Anything created
+  in that group by hand goes on teardown day without appearing in the plan.
 - **The `created-on` tag.** Something outside Terraform writes it on every
   resource created in this subscription: all eight resource groups carry one,
   including several created months before this directory existed, and the only
@@ -174,3 +187,8 @@ path, and the call then fails without naming the scope or the cause.
   shows that one change. A rebuilt account gets `TLS1_2` from the start.
 - **No inference call has been made.** The deployment reports `Succeeded`; that
   it answers is not observed.
+- **Nothing watches for the model version moving.** The deployment carries
+  `OnceNewDefaultVersionAvailable`, so Azure can move `gpt-5.4-mini` off the
+  `2026-03-17` that ADR-0004 pins. If it does, `plan` grows a second difference
+  and a rebuild may ask for a version no longer offered. `NoAutoUpgrade` would
+  close it and is a change to live state, so it is not made here.
