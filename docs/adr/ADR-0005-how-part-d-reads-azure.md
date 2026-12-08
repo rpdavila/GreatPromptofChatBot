@@ -53,8 +53,8 @@ change what a report says. This records them so they are not re-decided.
 ## Consequences
 
 - Part C must handle `deleteAfterDays: null` as a deviation under every policy.
-- Rule 5's 404 case becomes "never deleted" once a live call shows what Azure
-  answers for an account with no policy. That call has not been made: no Azure
+- Rule 5's 404 case may become "never deleted" if a live call shows that Azure
+  answers 404 for an account with no policy, distinguishably from a wrong name. That call has not been made: no Azure
   resource exists.
 - The account location is compared lower-cased without spaces, because no
   Microsoft page states its format.
