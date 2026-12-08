@@ -125,13 +125,22 @@ Observed on 2026-12-08, in this subscription:
   NODE|22-lts`, `alwaysOn: true`, `appCommandLine: npm start`, and both
   `id-gateway` and `id-auditor` attached.
 - **`terraform plan` reports no changes** after the apply.
-- **The application is deployed, and the sign-in was seen working.** An
-  anonymous request answers `401` with no body. A request carrying a browser's
+- **The application is deployed.** The container log records
+  `node dist-server/main.js` and `listening on 8080`, an anonymous request
+  answers `401` with no body, and a request carrying a browser's
   `Accept: text/html` answers `302` to
-  `login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize`, with this app
-  registration's client ID and the `/.auth/login/aad/callback` redirect URI,
-  and following it reaches Microsoft's sign-in page. The container log records
-  `node dist-server/main.js` and `listening on 8080`.
+  `login.microsoftonline.com/<tenant>/oauth2/v2.0/authorize` with this
+  registration's client ID and the `/.auth/login/aad/callback` redirect URI.
+- **The sign-in failed the first time it was tried by a person, with 401**, and
+  the redirect above is why that was not caught sooner: it proves the request
+  reaches Microsoft, not that signing in works. `az ad app create` registers an
+  application and does two things less than the portal's wizard, and each alone
+  is enough to end in that 401. There was **no service principal**, so the
+  application existed in the directory but not as something a tenant can sign
+  in to; and **id token issuance was off**, while App Service asks for
+  `response_type=code+id_token`. Both were corrected, and the authorize
+  endpoint now returns a page titled "Sign in to your account" carrying no
+  `AADSTS` error code.
 - **The free-tier limits quoted above** were read on 2026-12-08 from Microsoft
   Learn: "Azure App Service quotas and metrics" for the stop-and-403 behaviour,
   and the App Service limits table in "Azure subscription and service limits"
@@ -139,9 +148,10 @@ Observed on 2026-12-08, in this subscription:
 
 Not verified:
 
-- **Nobody has completed a sign-in.** The redirect to Microsoft was observed;
-  what happens after someone types a password, and whether the application then
-  renders, was not. That needs a person with a browser and a Cybersteps
-  account.
+- **Nobody has completed a sign-in since the fix.** The first attempt by a
+  person returned 401 and the two causes above were corrected, but what happens
+  after a password is typed, and whether the application then renders, is still
+  unobserved. Only a person with a browser and a Cybersteps account can settle
+  it, and until they do this remains the demo's largest open risk.
 - **The quota request has not been filed**, so whether `germanywestcentral`
   would grant it is unknown.

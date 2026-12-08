@@ -192,6 +192,13 @@ path, and the call then fails without naming the scope or the cause.
 
   ```bash
   az ad app create --display-name "dataflow-auditor" --sign-in-audience AzureADMyOrg     --web-redirect-uris "https://dataflow-auditor.azurewebsites.net/.auth/login/aad/callback"
+  # Both of these are needed and az ad app create does neither. Without the
+  # service principal the app is registered but not present in the tenant, and
+  # without id token issuance the hybrid flow App Service uses
+  # (response_type=code+id_token) is refused. Either one ends as a 401 after
+  # the sign-in page, which is what happened the first time.
+  az ad sp create --id <appId>
+  az ad app update --id <appId> --enable-id-token-issuance true
   # then, without printing it anywhere:
   az ad app credential reset --id <appId> --years 1 --query password -o tsv
   az webapp config appsettings set -g rg-dataflow-auditor -n dataflow-auditor     --settings MICROSOFT_PROVIDER_AUTHENTICATION_SECRET="<that value>"
@@ -202,11 +209,11 @@ path, and the call then fails without naming the scope or the cause.
   in `main.tf`: otherwise every plan would offer to delete it and would print
   it.
 
-  **Only the first command is once-and-for-all.** The registration lives in the
-  tenant and survives a `destroy`; the secret lives on the App Service and does
-  not. So after every rebuild, run the second and third commands again: the
-  value cannot be read back, because `credential reset` replaces it rather than
-  showing the old one.
+  **Only the registration is once-and-for-all.** It lives in the tenant and
+  survives a `destroy`, along with its service principal and its id-token
+  setting; the secret lives on the App Service and does not. So after every
+  rebuild, run the last two commands again: the value cannot be read back,
+  because `credential reset` replaces it rather than showing the old one.
 
   **`terraform destroy` deletes more than this directory declares.** It removes
   `rg-dataflow-auditor`, and deleting a resource group takes everything inside
