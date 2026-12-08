@@ -9,8 +9,9 @@ it. `docs/project-brief.md` is the brief, `docs/formats.md` defines the
 
 **What runs today:** the front end, talking over HTTP to `/api/chat` and
 `/api/audit`, which a stand-in answers from the example reports; the auditor's
-event reader and policy loader; and part D's reader for the Azure settings. The
-real gateway (part B), the report builder and the production server are not
+event reader, policy loader, `never_send` and `approved_destinations` checks and
+report builder; and part D's reader for the Azure settings. The real gateway
+(part B), the auditor's two Azure checks and the production server are not
 written yet. Around them is the way of working: the rules the agent reads, the
 review passes that check its work, the commands that verify every change, and
 the automation that runs them.
@@ -91,15 +92,19 @@ Every tracked file, and why it is there:
 │   ├── gateway/stand-in.ts            - part B: answers from the example reports until the real gateway exists
 │   ├── auditor/                       - part C
 │   │   ├── event-reader.ts            - reads the event log and counts the lines it could not read
-│   │   └── policy-loader.ts           - reads the policy file and reports every problem at once
+│   │   ├── policy-loader.ts           - reads the policy file and reports every problem at once
+│   │   ├── never-send.ts              - the never_send check
+│   │   ├── approved-destinations.ts   - the approved_destinations check
+│   │   ├── wording.ts                 - every sentence a finding, a warning or a could-not-run reason carries
+│   │   └── report-builder.ts          - policy, event log and period in, the Report out
 │   ├── settings/azure-settings.ts     - part D: reads the deployment type and the event log retention from Azure
 │   ├── server/api-routes.ts           - the two endpoints as one function, for the dev server and the production process
 │   ├── main.tsx                       - starts the page with the HTTP gateway client
 │   ├── ui/                            - part A, the front end: chat tab, auditor tab, report view, HTTP client
 │   └── styles.css
 ├── tests/
-│   ├── shared/contract.test.ts        - the example reports against the shapes, the policies and the event reader
-│   ├── auditor/                       - the event reader and the policy loader
+│   ├── shared/contract.test.ts        - the example reports against the shapes, the policies, the event reader, the checks and the report builder
+│   ├── auditor/                       - the event reader, the policy loader, the two checks and the report builder
 │   ├── settings/                      - part D against recorded Azure answers
 │   ├── server/                        - the endpoints: status codes, bad requests, errors
 │   ├── ui/                            - the front end: unit tests, and *.browser.test.ts in a real browser over HTTP
@@ -204,7 +209,8 @@ Claude Code from its [setup page](https://code.claude.com/docs/en/setup). With
 `src/shared/` holds the contract every part builds against, described in
 `docs/contract.md`; `src/gateway/stand-in.ts` answers from the example reports
 so the front end can be built before the real gateway exists; `src/auditor/`
-holds the auditor's event reader and policy loader. `npm run dev` serves the
+holds the auditor's event reader, policy loader, two of its four checks and the
+report builder. `npm run dev` serves the
 page and the two endpoints together (`vite.config.ts`), so the page reaches its
 gateway over HTTP as it will on App Service. `tests/hooks/` holds the tests for
 the commit guard, the push hook, the verdict reader and the prose-only rule. `docs/LAB.md` is a worked example that builds an app stage by
