@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { checkApprovedDestinations } from '../../src/auditor/approved-destinations'
 import { readEvents } from '../../src/auditor/event-reader'
+import { checkNeverSend } from '../../src/auditor/never-send'
 import { loadPolicy } from '../../src/auditor/policy-loader'
 import { createStandInGateway } from '../../src/gateway/stand-in'
 import type { PolicyName } from '../../src/shared/api'
@@ -135,6 +137,22 @@ describe('the example reports against the event logs they are taken from', () =>
       const report = readReport(name)
       expect(report.events_examined).toBe(read.events.length)
       expect(report.unreadable_events).toStrictEqual(read.unreadable)
+    }
+  })
+
+  // The findings of the two checks that need only events and a policy are what
+  // the real checks produce, sentence for sentence, so the example files cannot
+  // drift from the code.
+  it.each([
+    ['report.strict.example.json', STRICT],
+    ['report.relaxed.example.json', RELAXED],
+  ] as const)('%s holds exactly the never_send and approved_destinations findings the checks give', (name, from) => {
+    const { events } = readEvents(sample('events.example.jsonl'))
+    const report = readReport(name)
+    for (const result of [checkApprovedDestinations(events, from), checkNeverSend(events, from)]) {
+      expect(result.ran && result.findings).toStrictEqual(
+        report.findings.filter((finding) => finding.rule === result.rule),
+      )
     }
   })
 

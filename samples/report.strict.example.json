@@ -11,8 +11,8 @@
       "rule": "approved_destinations",
       "value": "[shop-ai.openai.azure.com]",
       "priority": "high",
-      "seen": "1 request from staff-05 went to translate-free.example, which is not an approved destination",
-      "recommendation": "Block translate-free.example at the gateway, or add it to approved_destinations if the company approves it"
+      "seen": "1 request from 1 staff member (staff-05) went to translate-free.example, which is not in approved_destinations",
+      "recommendation": "Stop requests to translate-free.example, or add it to approved_destinations if the company decides to"
     },
     {
       "rule": "allowed_deployment_types",
@@ -25,36 +25,36 @@
       "rule": "never_send",
       "value": "[iban]",
       "priority": "high",
-      "seen": "2 requests from staff-03 and staff-07 contained an IBAN",
-      "recommendation": "Mask IBANs at the gateway before they reach the AI, or tell staff not to paste them"
+      "seen": "2 requests from 2 staff members (staff-03 and staff-07) contained an IBAN",
+      "recommendation": "Tell staff not to send IBANs to the AI"
     },
     {
       "rule": "never_send",
       "value": "[card_number]",
       "priority": "high",
-      "seen": "1 request from staff-04 contained a card number",
-      "recommendation": "Mask card numbers at the gateway before they reach the AI, or tell staff not to paste them"
+      "seen": "1 request from 1 staff member (staff-04) contained a card number",
+      "recommendation": "Tell staff not to send card numbers to the AI"
     },
     {
       "rule": "never_send",
       "value": "[email]",
       "priority": "high",
-      "seen": "2 requests from staff-02 and staff-05 contained an email address",
-      "recommendation": "Mask email addresses at the gateway before they reach the AI, or tell staff not to paste them"
+      "seen": "2 requests from 2 staff members (staff-02 and staff-05) contained an email address",
+      "recommendation": "Tell staff not to send email addresses to the AI"
     },
     {
       "rule": "never_send",
       "value": "[customer_no]",
       "priority": "high",
-      "seen": "2 requests from staff-05 and staff-07 contained a customer number",
-      "recommendation": "Mask customer numbers at the gateway before they reach the AI, or tell staff not to paste them"
+      "seen": "2 requests from 2 staff members (staff-05 and staff-07) contained customer_no",
+      "recommendation": "Tell staff not to send customer_no to the AI"
     },
     {
       "rule": "never_send",
       "value": "[hr_term]",
       "priority": "high",
-      "seen": "1 request from staff-01 contained an HR term",
-      "recommendation": "Tell staff not to discuss salary, dismissal or warning letters with the AI"
+      "seen": "1 request from 1 staff member (staff-01) contained hr_term",
+      "recommendation": "Tell staff not to send hr_term to the AI"
     },
     {
       "rule": "max_log_retention_days",
