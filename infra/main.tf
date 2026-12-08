@@ -1,0 +1,222 @@
+# The demo's Azure resources. Every decision here is
+# docs/adr/ADR-0004-azure-demo-decisions.md; this file only carries it out.
+# The App Service and its built-in authentication are deliberately absent:
+# part B's endpoints do not exist yet, so there is nothing to deploy to them.
+
+resource "azurerm_resource_group" "main" {
+  name     = "rg-dataflow-auditor"
+  location = "germanywestcentral"
+
+  # Something outside Terraform stamps a created-on tag on every resource made
+  # in this subscription: all eight resource groups carry one, including those
+  # created months before this file existed. Terraform did not write it, so
+  # without this it would try to strip it on every apply and whatever writes it
+  # would put it back.
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}
+
+# The endpoint host, not the resource name, is what both sample policies
+# approve. custom_subdomain_name is what decides it.
+resource "azurerm_cognitive_account" "openai" {
+  name                  = "shop-ai"
+  resource_group_name   = azurerm_resource_group.main.name
+  location              = azurerm_resource_group.main.location
+  kind                  = "OpenAI"
+  sku_name              = "S0"
+  custom_subdomain_name = "shop-ai"
+
+  # Something outside Terraform stamps a created-on tag on every resource made
+  # in this subscription: all eight resource groups carry one, including those
+  # created months before this file existed. Terraform did not write it, so
+  # without this it would try to strip it on every apply and whatever writes it
+  # would put it back.
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}
+
+# GlobalStandard is deliberate: it makes the strict policy report a deployment
+# type deviation and the relaxed policy not, which is the demo's "the report
+# differs with no code change".
+resource "azurerm_cognitive_deployment" "chat" {
+  name                 = "chat"
+  cognitive_account_id = azurerm_cognitive_account.openai.id
+
+  model {
+    format  = "OpenAI"
+    name    = "gpt-5.4-mini"
+    version = "2026-03-17"
+  }
+
+  sku {
+    name = "GlobalStandard"
+    # Tokens per minute in thousands. The low quota ADR-0004 asks for: it caps
+    # the rate, not the total, so the budget below is what catches a runaway.
+    capacity = 10
+  }
+}
+
+resource "azurerm_storage_account" "logs" {
+  name                     = "stdataflowauditor"
+  resource_group_name      = azurerm_resource_group.main.name
+  location                 = azurerm_resource_group.main.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+  account_kind             = "StorageV2"
+
+  # Both differ from the provider's defaults, and the first is the one that
+  # matters: the provider would otherwise allow blobs in this account to be
+  # made public, on an account whose whole job is holding an audit log.
+  allow_nested_items_to_be_public = false
+  min_tls_version                 = "TLS1_2"
+
+  # Something outside Terraform stamps a created-on tag on every resource made
+  # in this subscription: all eight resource groups carry one, including those
+  # created months before this file existed. Terraform did not write it, so
+  # without this it would try to strip it on every apply and whatever writes it
+  # would put it back.
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}
+
+resource "azurerm_storage_container" "events" {
+  name               = "events"
+  storage_account_id = azurerm_storage_account.logs.id
+}
+
+# This rule has to exist. With no management policy at all the retention check
+# has nothing to read and lands as "could not run" in both reports, in front of
+# the audience. 180 sits between the strict policy's 90 and the relaxed
+# policy's 365, so the strict report carries a retention deviation and the
+# relaxed one does not.
+resource "azurerm_storage_management_policy" "retention" {
+  storage_account_id = azurerm_storage_account.logs.id
+
+  rule {
+    name    = "delete-event-log-after-180-days"
+    enabled = true
+
+    filters {
+      prefix_match = ["${azurerm_storage_container.events.name}/"]
+      blob_types   = ["blockBlob"]
+    }
+
+    actions {
+      base_blob {
+        delete_after_days_since_modification_greater_than = 180
+      }
+    }
+  }
+}
+
+# Two identities, not one. With one shared identity "the auditor only reads" is
+# a promise in prose; with two it is a role assignment, because the auditor
+# identity holds no write role on anything.
+resource "azurerm_user_assigned_identity" "gateway" {
+  name                = "id-gateway"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  # Something outside Terraform stamps a created-on tag on every resource made
+  # in this subscription: all eight resource groups carry one, including those
+  # created months before this file existed. Terraform did not write it, so
+  # without this it would try to strip it on every apply and whatever writes it
+  # would put it back.
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}
+
+resource "azurerm_user_assigned_identity" "auditor" {
+  name                = "id-auditor"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+
+  # Something outside Terraform stamps a created-on tag on every resource made
+  # in this subscription: all eight resource groups carry one, including those
+  # created months before this file existed. Terraform did not write it, so
+  # without this it would try to strip it on every apply and whatever writes it
+  # would put it back.
+  lifecycle {
+    ignore_changes = [tags]
+  }
+}
+
+locals {
+  # ADR-0004's table. The auditor's Reader covers two scopes, so four rows
+  # become five assignments.
+  #
+  # Reader is not optional: part D's two checks are management-plane reads
+  # (deployments/read and managementPolicies/read), and no data-plane role
+  # grants them. Reader is also the ceiling, because listKeys is an action
+  # rather than a read, so the auditor cannot obtain storage account keys.
+  role_assignments = {
+    gateway_openai = {
+      principal_id = azurerm_user_assigned_identity.gateway.principal_id
+      role         = "Cognitive Services OpenAI User"
+      scope        = azurerm_cognitive_account.openai.id
+    }
+    gateway_blob_write = {
+      principal_id = azurerm_user_assigned_identity.gateway.principal_id
+      role         = "Storage Blob Data Contributor"
+      scope        = azurerm_storage_account.logs.id
+    }
+    auditor_blob_read = {
+      principal_id = azurerm_user_assigned_identity.auditor.principal_id
+      role         = "Storage Blob Data Reader"
+      scope        = azurerm_storage_account.logs.id
+    }
+    auditor_openai_read = {
+      principal_id = azurerm_user_assigned_identity.auditor.principal_id
+      role         = "Reader"
+      scope        = azurerm_cognitive_account.openai.id
+    }
+    auditor_storage_read = {
+      principal_id = azurerm_user_assigned_identity.auditor.principal_id
+      role         = "Reader"
+      scope        = azurerm_storage_account.logs.id
+    }
+  }
+}
+
+resource "azurerm_role_assignment" "main" {
+  for_each = local.role_assignments
+
+  principal_id         = each.value.principal_id
+  principal_type       = "ServicePrincipal"
+  role_definition_name = each.value.role
+  scope                = each.value.scope
+}
+
+# The backstop after the fact. The deployment's low quota caps the rate; this
+# catches the total.
+resource "azurerm_consumption_budget_resource_group" "main" {
+  name              = "budget-dataflow-auditor"
+  resource_group_id = azurerm_resource_group.main.id
+  amount            = 20
+  time_grain        = "Monthly"
+
+  time_period {
+    start_date = var.budget_start_date
+    end_date   = var.budget_end_date
+  }
+
+  notification {
+    enabled        = true
+    operator       = "GreaterThan"
+    threshold      = 80
+    threshold_type = "Actual"
+    contact_emails = var.budget_contact_emails
+  }
+
+  notification {
+    enabled        = true
+    operator       = "GreaterThan"
+    threshold      = 100
+    threshold_type = "Actual"
+    contact_emails = var.budget_contact_emails
+  }
+}

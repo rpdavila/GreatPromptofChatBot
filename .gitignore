@@ -11,3 +11,14 @@ test-results/
 .claude/launch.json
 .claude/settings.local.json
 .claude/worktrees/
+
+# Terraform. The state file holds every value the provider read back, so it
+# never gets committed; .terraform.lock.hcl does, because it pins the provider
+# version the way package-lock.json pins the dependencies.
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/.terraform.tfstate.lock.info
+infra/*.tfvars
+!infra/*.tfvars.example
+infra/*.tfplan
