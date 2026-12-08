@@ -245,6 +245,13 @@ curl -s -o /dev/null -w '%{http_code}
 The log's own `outcome` field says `success`, and the stream carries
 `node dist-server/main.js` then `listening on 8080`.
 
+**A new app registration needs two commands `az ad app create` does not run.**
+Without `az ad sp create --id <appId>` the application exists in the directory
+but not as something the tenant can sign in to, and without
+`az ad app update --id <appId> --enable-id-token-issuance true` the
+`response_type=code+id_token` flow App Service uses is refused. Either one ends
+as a 401 after the sign-in page. `infra/README.md` has the full sequence.
+
 **Checking the sign-in needs two requests, not one.** An anonymous request
 answers `401` with no body, which looks like a failure and is the sign-in
 working. Only a request that looks like a browser gets the redirect:
@@ -257,8 +264,9 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}
 
 ### What is not done
 
-- **Nobody has completed a sign-in.** The redirect to Microsoft is observed;
-  what happens after a password is typed is not.
+- **The site is not exercised beyond the sign-in.** Signing in works, confirmed
+  by a person in a browser on 2026-12-08, but nobody has used the chat or run
+  an audit on the deployed site, and the gateway there is still the stand-in.
 - **No inference call has been made.** The deployment reports `Succeeded`; that
   it answers is not yet observed. ADR-0004 puts that probe behind
   `describe.runIf(...)`, run by a person before the demo.

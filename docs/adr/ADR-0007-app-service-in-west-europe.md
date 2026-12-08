@@ -141,6 +141,10 @@ Observed on 2026-12-08, in this subscription:
   `response_type=code+id_token`. Both were corrected, and the authorize
   endpoint now returns a page titled "Sign in to your account" carrying no
   `AADSTS` error code.
+- **The sign-in works.** Confirmed on 2026-12-08 by the repository owner,
+  signing in through a browser with a Cybersteps account after the two fixes
+  above. This is a person's observation, not a command's: it is the only part
+  of the chain that cannot be checked from here.
 - **The free-tier limits quoted above** were read on 2026-12-08 from Microsoft
   Learn: "Azure App Service quotas and metrics" for the stop-and-403 behaviour,
   and the App Service limits table in "Azure subscription and service limits"
@@ -148,10 +152,9 @@ Observed on 2026-12-08, in this subscription:
 
 Not verified:
 
-- **Nobody has completed a sign-in since the fix.** The first attempt by a
-  person returned 401 and the two causes above were corrected, but what happens
-  after a password is typed, and whether the application then renders, is still
-  unobserved. Only a person with a browser and a Cybersteps account can settle
-  it, and until they do this remains the demo's largest open risk.
+- **Whether the application behaves once signed in.** The sign-in itself works
+  (see above), but nobody has used the chat or run an audit through the
+  deployed site. The gateway there is still the stand-in, so what a visitor
+  gets today is the example reports, not a real model answer.
 - **The quota request has not been filed**, so whether `germanywestcentral`
   would grant it is unknown.
