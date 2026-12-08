@@ -95,10 +95,21 @@ worth removing when the demo is over, and `infra/README.md` says so.
   trying to avoid when it put everything in one place. This ADR is the mitigation:
   the reason is written down once, next to the resource, and `infra/main.tf`
   carries a comment pointing here.
-- **The site has no sign-in yet.** ADR-0004's Easy Auth is not configured, so
-  the URL is open until it is. Nothing is deployed to it and the gateway is
-  still the stand-in, so there is no model to reach and nothing to spend, but
-  this is the next step and not an optional one.
+- **Sign-in is configured, and a client secret now exists.** ADR-0004's Easy
+  Auth is on: require authentication, Microsoft Entra, one tenant's issuer.
+  App Service does it in front of the process, so no application code is
+  involved. The cost is a credential: Microsoft's own guidance is that the
+  provider stores "a client secret ... as a slot-sticky application setting
+  named `MICROSOFT_PROVIDER_AUTHENTICATION_SECRET`", and without one "sign-in
+  operations from the service use the OAuth 2.0 implicit grant flow, which we
+  do not recommend". So there is a secret, it lives in the App Service's own
+  settings and never in this repository, and `rules/secrets.md` allows exactly
+  that. It is not the kind of key ADR-0004 was ruling out: the gateway and the
+  auditor still reach Azure OpenAI and the storage account by managed identity
+  with no key at all.
+- **Terraform ignores `app_settings` on the web app.** The sign-in secret lives
+  there and is set outside Terraform, so without this every plan would offer to
+  delete it, and would print its value.
 
 ## Verification
 
@@ -121,7 +132,12 @@ Observed on 2026-12-08, in this subscription:
 
 Not verified:
 
-- **Nothing has been deployed to it.** That it serves this application is not
-  observed; only that the platform reports the process it would run.
+- **Nothing has been deployed to it**, so the site answers 503 and **the
+  sign-in has not been seen to redirect anybody.** The configuration is
+  confirmed live (`requireAuthentication: true`,
+  `unauthenticatedClientAction: RedirectToLoginPage`, the provider enabled
+  against one tenant's issuer) and no application content leaks, but a
+  configuration that is right and a sign-in that is observed working are not
+  the same claim.
 - **The quota request has not been filed**, so whether `germanywestcentral`
   would grant it is unknown.

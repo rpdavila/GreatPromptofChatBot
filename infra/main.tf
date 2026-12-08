@@ -294,12 +294,37 @@ resource "azurerm_linux_web_app" "app" {
     }
   }
 
-  # No app_settings here on purpose. The names the parts read their
-  # configuration from are a seam between part B and part D, and ADR-0004 says
-  # they are agreed with Step 0's contract rather than invented by whoever
-  # writes the file first. Part B adds them when it needs them.
+  # ADR-0004's sign-in: require authentication, Microsoft Entra, issuer tenant
+  # only. A stranger with the link gets a sign-in page and never reaches the
+  # app. No application code is involved; App Service does it in front of the
+  # process.
+  auth_settings_v2 {
+    auth_enabled           = true
+    require_authentication = true
+    unauthenticated_action = "RedirectToLoginPage"
+    default_provider       = "azureactivedirectory"
 
+    active_directory_v2 {
+      client_id = var.auth_client_id
+      # The issuer names one tenant, which is what makes this tenant-only.
+      tenant_auth_endpoint = "https://login.microsoftonline.com/${var.tenant_id}/v2.0"
+      # The name of an app setting, never a value: the secret itself is set on
+      # the App Service and is not written here or into this repository.
+      client_secret_setting_name = "MICROSOFT_PROVIDER_AUTHENTICATION_SECRET"
+    }
+
+    login {}
+  }
+
+  # No app_settings are declared. The names the parts read their configuration
+  # from are a seam between part B and part D, and ADR-0004 says they are
+  # agreed with Step 0's contract rather than invented by whoever writes the
+  # file first. Part B adds them when it needs them.
+  #
+  # app_settings is ignored because the sign-in secret lives there, set outside
+  # Terraform. Without this, every plan would offer to delete it, and the value
+  # would be printed in the plan.
   lifecycle {
-    ignore_changes = [tags]
+    ignore_changes = [tags, app_settings]
   }
 }

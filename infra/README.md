@@ -172,10 +172,22 @@ path, and the call then fails without naming the scope or the cause.
 
 ## What this does not manage
 
-- **The App Service's built-in authentication.** The plan and the web app are
-  declared here; Easy Auth is not, so **the URL is open until somebody turns it
-  on**. ADR-0004 decides what it should be: require authentication, Microsoft
-  Entra, issuer tenant only.
+- **The Entra app registration the sign-in uses, and its secret.** Easy Auth
+  itself is declared here, but the registration it points at is created once
+  with `az`, like the state backend, because it lives in the tenant rather than
+  in the resource group and so survives a `destroy`:
+
+  ```bash
+  az ad app create --display-name "dataflow-auditor" --sign-in-audience AzureADMyOrg     --web-redirect-uris "https://dataflow-auditor.azurewebsites.net/.auth/login/aad/callback"
+  # then, without printing it anywhere:
+  az ad app credential reset --id <appId> --years 1 --query password -o tsv
+  az webapp config appsettings set -g rg-dataflow-auditor -n dataflow-auditor     --settings MICROSOFT_PROVIDER_AUTHENTICATION_SECRET="<that value>"
+  ```
+
+  Its App ID goes in `terraform.tfvars` as `auth_client_id`. The secret goes
+  only into the App Service's settings, which is why `app_settings` is ignored
+  in `main.tf`: otherwise every plan would offer to delete it and would print
+  it.
 
   **`terraform destroy` deletes more than this directory declares.** It removes
   `rg-dataflow-auditor`, and deleting a resource group takes everything inside
