@@ -1,23 +1,33 @@
+import type { AzureSettings } from '../shared/azure-settings'
 import type { Event } from '../shared/event'
 import { PRIORITIES, RULES } from '../shared/policy'
-import type { Rule } from '../shared/policy'
 import type { CheckResult, Report } from '../shared/report'
 import { checkApprovedDestinations } from './approved-destinations'
+import { checkDeploymentTypes } from './deployment-types'
 import { readEvents } from './event-reader'
+import { checkLogRetention } from './log-retention'
 import { checkNeverSend } from './never-send'
 import { loadPolicy } from './policy-loader'
 import {
+  EMPTY_ALLOWED_DEPLOYMENT_TYPES_WARNING,
   EMPTY_APPROVED_DESTINATIONS_WARNING,
   EMPTY_NEVER_SEND_WARNING,
   NO_EVENTS_WARNING,
-  NOT_BUILT_YET,
   onlyUnreadableWarning,
 } from './wording'
 
-// The audit in one call: a policy file, an event log and a period become the
-// Report the front end shows. The caller (part B) has already refused a period
-// that is not one (docs/contract.md section 3), so the period is trusted here.
-export function buildReport(policyText: string, eventsText: string, period: { from: string; to: string }): Report {
+// The audit in one call: a policy file, an event log, a period and the Azure
+// settings part D read become the Report the front end shows. The caller
+// (part B) has already refused a period that is not one (docs/contract.md
+// section 3), so the period is trusted here. The settings are required: a read
+// that failed arrives as ok: false with its reason, so no caller can skip the
+// two Azure checks by leaving them out.
+export function buildReport(
+  policyText: string,
+  eventsText: string,
+  period: { from: string; to: string },
+  settings: AzureSettings,
+): Report {
   const loaded = loadPolicy(policyText)
   // No audit runs on rules it could only partly read, so the log is not read.
   if (!loaded.ok) return { status: 'policy_invalid', schema_version: 1, policy_problems: loaded.problems }
@@ -29,8 +39,8 @@ export function buildReport(policyText: string, eventsText: string, period: { fr
   const results: CheckResult[] = [
     checkApprovedDestinations(events, policy),
     checkNeverSend(events, policy),
-    notBuiltYet('allowed_deployment_types'),
-    notBuiltYet('max_log_retention_days'),
+    checkDeploymentTypes(settings.deployment, policy),
+    checkLogRetention(settings.retention, policy),
   ].sort((a, b) => RULES.indexOf(a.rule) - RULES.indexOf(b.rule))
 
   const warnings: string[] = []
@@ -40,6 +50,7 @@ export function buildReport(policyText: string, eventsText: string, period: { fr
   }
   if (policy.never_send.length === 0) warnings.push(EMPTY_NEVER_SEND_WARNING)
   if (policy.approved_destinations.length === 0) warnings.push(EMPTY_APPROVED_DESTINATIONS_WARNING)
+  if (policy.allowed_deployment_types.length === 0) warnings.push(EMPTY_ALLOWED_DEPLOYMENT_TYPES_WARNING)
 
   return {
     status: 'audited',
@@ -71,8 +82,4 @@ function inPeriod(period: { from: string; to: string }): (event: Event) => boole
     const time = Date.parse(event.time)
     return time >= from && time < to
   }
-}
-
-function notBuiltYet(rule: Rule): CheckResult {
-  return { rule, ran: false, reason: NOT_BUILT_YET }
 }
