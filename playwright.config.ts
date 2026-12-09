@@ -7,6 +7,12 @@ function freshLog(from: string, to: string): string {
   return `node -e "fs.mkdirSync('data/browser-tests', { recursive: true }); fs.copyFileSync('${from}', '${to}')"`
 }
 
+// Runs one command with NODE_ENV set to development and leaves the rest of the
+// line alone, the same way on every shell, cmd.exe included.
+function inDevelopment(command: string): string {
+  return `node -e "process.env.NODE_ENV = 'development'; child_process.execSync('${command}', { stdio: 'inherit' })"`
+}
+
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.browser.test.ts',
@@ -43,12 +49,13 @@ export default defineConfig({
     // The production build, for which address shows which page
     // (tests/ui/pages.browser.test.ts). vite preview sets NODE_ENV to
     // production when it is unset, and the server then refuses the fake staff
-    // ID, so it is set here.
+    // ID, so it is set for the preview only: set for the build too, it would
+    // make a development bundle.
     {
-      command: `${freshLog('samples/events.example.jsonl', 'data/browser-tests/preview.jsonl')} && npm run build && npx vite preview --port 4175 --strictPort`,
+      command: `${freshLog('samples/events.example.jsonl', 'data/browser-tests/preview.jsonl')} && npm run build && ${inDevelopment('npx vite preview --port 4175 --strictPort')}`,
       url: 'http://127.0.0.1:4175',
       reuseExistingServer: false,
-      env: { EVENT_LOG_PATH: 'data/browser-tests/preview.jsonl', AZURE_SETTINGS: 'observed', NODE_ENV: 'development' },
+      env: { EVENT_LOG_PATH: 'data/browser-tests/preview.jsonl', AZURE_SETTINGS: 'observed' },
     },
   ],
 })

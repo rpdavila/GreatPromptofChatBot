@@ -22,6 +22,8 @@ test('shows staff nothing of the auditor', async ({ page }) => {
   await expect(page.getByRole('tab')).toHaveCount(0)
   await expect(page.locator('a')).toHaveCount(0)
   await expect(page.locator('body')).not.toContainText(/audit/i)
+  // Nor what a link preview of this page shows.
+  await expect(page.locator('meta[name="description"]')).not.toHaveAttribute('content', /audit|policy/i)
 })
 
 test('a message and its reply sit on opposite sides, and the newest stays in view', async ({ page }) => {
