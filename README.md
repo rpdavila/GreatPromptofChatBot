@@ -126,7 +126,7 @@ Every tracked file, and why it is there:
 │   │   ├── api-routes.ts              - the two endpoints as one function, for the dev server and the production process
 │   │   └── server-gateway.ts          - picks each part of the gateway from the environment
 │   ├── main.tsx                       - starts the page with the HTTP gateway client
-│   ├── ui/                            - part A, the front end: chat tab, auditor tab, report view, HTTP client
+│   ├── ui/                            - part A, the front end: the assistant page (/), the auditor page (/auditor), report view, HTTP client
 │   └── styles.css
 ├── tests/
 │   ├── shared/contract.test.ts        - the example reports against the shapes, the policies, the event reader, the checks and the report builder

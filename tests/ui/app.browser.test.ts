@@ -8,16 +8,79 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('opens on the chat and can move to the auditor and back', async ({ page }) => {
-  await expect(page.getByRole('heading', { name: 'Data-Flow Auditor' })).toBeVisible()
+test('opens on the assistant, with the company name, a greeting and the notice', async ({ page }) => {
+  await expect(page).toHaveTitle('Musterhandel Assistant')
+  await expect(page.getByRole('heading', { level: 1, name: 'Musterhandel Assistant' })).toBeVisible()
+  await expect(page.getByText('Internal, for Musterhandel staff')).toBeVisible()
+  await expect(page.locator('.turn-greeting')).toHaveText('Hello, I am the Musterhandel Assistant. How can I help?')
+  await expect(page.locator('.composer-notice')).toContainText('never the text')
   await expect(page.getByLabel('Your message')).toBeVisible()
+})
 
-  await page.getByRole('tab', { name: 'Auditor' }).click()
-  await expect(page.getByRole('button', { name: 'Run the audit' })).toBeVisible()
-  await expect(page.getByLabel('Your message')).toBeHidden()
+// Staff are given this page: nothing on it leads to the audit or names it.
+test('shows staff nothing of the auditor', async ({ page }) => {
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await expect(page.locator('a')).toHaveCount(0)
+  await expect(page.locator('body')).not.toContainText(/audit/i)
+})
 
-  await page.getByRole('tab', { name: 'Chat' }).click()
-  await expect(page.getByLabel('Your message')).toBeVisible()
+test('a message and its reply sit on opposite sides, and the newest stays in view', async ({ page }) => {
+  for (const text of ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth']) {
+    await page.getByLabel('Your message').fill(text)
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.locator('.turn-sent').last()).toHaveText(text)
+    await expect(page.locator('.turn-waiting')).toHaveCount(0)
+  }
+  const sent = await page.locator('.turn-sent').last().boundingBox()
+  const reply = await page.locator('.turn-reply').last().boundingBox()
+  expect(sent && reply && sent.x + sent.width > reply.x + reply.width).toBe(true)
+  await expect(page.locator('.turn-reply').last()).toBeInViewport()
+  await expect(page.getByLabel('Your message')).toBeInViewport()
+})
+
+test('a long message with no spaces wraps inside its bubble', async ({ page }) => {
+  await page.getByLabel('Your message').fill('x'.repeat(600))
+  await page.getByRole('button', { name: 'Send' }).click()
+  const bubble = page.locator('.turn-sent')
+  await expect(bubble).toBeVisible()
+  const sizes = await bubble.evaluate((element) => [element.scrollWidth, element.clientWidth])
+  expect(sizes[0]).toBeLessThanOrEqual(sizes[1])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('New chat clears the conversation back to the greeting', async ({ page }) => {
+  const newChat = page.getByRole('button', { name: 'New chat' })
+  await expect(newChat).toBeDisabled()
+  await page.getByLabel('Your message').fill('Hello')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.locator('.turn-reply')).toHaveText(/This is the fake model/)
+
+  await newChat.click()
+  await expect(page.locator('.turn-sent')).toHaveCount(0)
+  await expect(page.locator('.turn-reply')).toHaveCount(0)
+  await expect(page.locator('.turn-greeting')).toBeVisible()
+  await expect(newChat).toBeDisabled()
+})
+
+// A reply that arrived after New chat would land in the new conversation.
+test('New chat cannot be used while a reply is on its way', async ({ page }) => {
+  await page.getByLabel('Your message').fill('First')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.locator('.turn-reply')).toHaveText(/This is the fake model/)
+
+  let release = () => {}
+  await page.route('**/api/chat', async (route) => {
+    await new Promise<void>((resolve) => (release = resolve))
+    await route.continue()
+  })
+  await page.getByLabel('Your message').fill('Second')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.locator('.turn-waiting')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New chat' })).toBeDisabled()
+
+  release()
+  await expect(page.locator('.turn-waiting')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'New chat' })).toBeEnabled()
 })
 
 test('refuses an empty message and says what to do about it', async ({ page }) => {
@@ -38,7 +101,7 @@ test('answers a message from the fake model, which sends it nowhere', async ({ p
 })
 
 test('shows the strict report with its findings, both notices and the priorities', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByRole('button', { name: 'Run the audit' }).click()
 
   const report = page.getByRole('article', { name: 'Audit report' })
@@ -58,7 +121,7 @@ test('shows the strict report with its findings, both notices and the priorities
 })
 
 test('the same events under the relaxed policy give a different report, with no code change', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByRole('button', { name: 'Run the audit' }).click()
   const report = page.getByRole('article', { name: 'Audit report' })
   await expect(report.locator('.report-count')).toHaveText('8 deviations found')
@@ -75,24 +138,8 @@ test('the same events under the relaxed policy give a different report, with no 
   await expect(report.locator('.notice-scope')).toBeVisible()
 })
 
-test('a conversation and a report survive a look at the other tab', async ({ page }) => {
-  await page.getByLabel('Your message').fill('Hello')
-  await page.getByRole('button', { name: 'Send' }).click()
-  await expect(page.locator('.turn-sent')).toHaveText('Hello')
-
-  await page.getByRole('tab', { name: 'Auditor' }).click()
-  await page.getByRole('button', { name: 'Run the audit' }).click()
-  const report = page.getByRole('article', { name: 'Audit report' })
-  await expect(report).toBeVisible()
-
-  await page.getByRole('tab', { name: 'Chat' }).click()
-  await expect(page.locator('.turn-sent')).toHaveText('Hello')
-  await page.getByRole('tab', { name: 'Auditor' }).click()
-  await expect(report).toBeVisible()
-})
-
 test('reports on the period asked for, so no notice about another period', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByLabel('From').fill('2026-11-05')
   await page.getByRole('button', { name: 'Run the audit' }).click()
 
@@ -102,14 +149,14 @@ test('reports on the period asked for, so no notice about another period', async
 })
 
 test('does not run with a start date after the end date', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByLabel('From').fill('2026-12-10')
   await page.getByRole('button', { name: 'Run the audit' }).click()
   await expect(page.getByRole('article', { name: 'Audit report' })).toHaveCount(0)
 })
 
 test('does not run with a To date whose next day has no four-digit year', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   let sent = false
   page.on('request', (request) => {
     if (request.url().endsWith('/api/audit')) sent = true
@@ -128,7 +175,7 @@ test('a message with an IBAN shows up in an audit of today, sent to the fake mod
 
   // Other tests chat at the same time, so this checks what is found, not how many.
   const today = new Date().toISOString().slice(0, 10)
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByLabel('To (UTC)').fill(today)
   await page.getByLabel('From (UTC)').fill(today)
   await page.getByRole('button', { name: 'Run the audit' }).click()
@@ -152,7 +199,7 @@ test('Enter sends a message and Shift+Enter starts a new line', async ({ page })
 })
 
 test('the report names the policy it was run with, not the one picked since', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByRole('button', { name: 'Run the audit' }).click()
   const report = page.getByRole('article', { name: 'Audit report' })
   await expect(report.locator('.report-policy')).toHaveText('Strict policy')
@@ -164,28 +211,8 @@ test('the report names the policy it was run with, not the one picked since', as
   await expect(report.locator('.report-policy')).toHaveText('Relaxed policy')
 })
 
-test('the arrow keys move between the tabs, and only the selected tab is in the Tab order', async ({ page }) => {
-  const chat = page.getByRole('tab', { name: 'Chat' })
-  const auditor = page.getByRole('tab', { name: 'Auditor' })
-  await expect(chat).toHaveAttribute('tabindex', '0')
-  await expect(auditor).toHaveAttribute('tabindex', '-1')
-
-  await chat.focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(auditor).toBeFocused()
-  await expect(auditor).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('button', { name: 'Run the audit' })).toBeVisible()
-
-  await page.keyboard.press('ArrowRight')
-  await expect(chat).toBeFocused()
-  await page.keyboard.press('End')
-  await expect(auditor).toBeFocused()
-  await page.keyboard.press('Home')
-  await expect(chat).toBeFocused()
-})
-
 test('says where the report will appear, then moves the focus to it', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await expect(page.getByText('The report appears here after you run the audit.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Run the audit' }).click()

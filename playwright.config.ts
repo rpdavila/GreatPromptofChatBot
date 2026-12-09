@@ -40,5 +40,15 @@ export default defineConfig({
       reuseExistingServer: false,
       env: { EVENT_LOG_PATH: 'data/browser-tests/could-not-run.jsonl', AZURE_SETTINGS: 'unreadable' },
     },
+    // The production build, for which address shows which page
+    // (tests/ui/pages.browser.test.ts). vite preview sets NODE_ENV to
+    // production when it is unset, and the server then refuses the fake staff
+    // ID, so it is set here.
+    {
+      command: `${freshLog('samples/events.example.jsonl', 'data/browser-tests/preview.jsonl')} && npm run build && npx vite preview --port 4175 --strictPort`,
+      url: 'http://127.0.0.1:4175',
+      reuseExistingServer: false,
+      env: { EVENT_LOG_PATH: 'data/browser-tests/preview.jsonl', AZURE_SETTINGS: 'observed', NODE_ENV: 'development' },
+    },
   ],
 })

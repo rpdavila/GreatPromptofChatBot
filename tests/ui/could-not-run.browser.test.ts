@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('shows the checks that could not run, and says so at the top', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByLabel('From').fill('2026-12-01')
   await page.getByLabel('To (UTC)').fill('2026-12-01')
   await page.getByRole('button', { name: 'Run the audit' }).click()

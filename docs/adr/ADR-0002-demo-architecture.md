@@ -20,7 +20,9 @@ Everything runs on Azure, in the team's subscription:
 
 1. **The web app and the gateway are hosted on Azure**, reachable by URL. One
    web app with two tabs: the chat, and the auditor, where the policy (strict
-   or relaxed) is picked and the report is shown.
+   or relaxed) is picked and the report is shown. The two tabs are superseded
+   by `docs/adr/ADR-0009-assistant-and-auditor-pages.md`: two pages, and the
+   auditor hidden from the staff's page.
 2. **The gateway** receives each chat message, runs the detectors, writes one
    event, and forwards the message to the model.
 3. **The model is a real Azure OpenAI deployment.**

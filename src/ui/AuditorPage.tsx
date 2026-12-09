@@ -26,7 +26,10 @@ function endAfter(day: string): string {
   return `${new Date(Date.parse(`${day}T00:00:00Z`) + 24 * 60 * 60 * 1000).toISOString().slice(0, 10)}T00:00:00Z`
 }
 
-export function AuditorTab({ gateway }: { gateway: Gateway }) {
+// The auditor's page, at its own address: staff are given the assistant, which
+// has no way here (docs/adr/ADR-0009). Hidden, not locked: anyone who types
+// the address gets this page, and /api/audit has no access control yet.
+export function AuditorPage({ gateway }: { gateway: Gateway }) {
   const [policy, setPolicy] = useState<PolicyName>('strict')
   const [from, setFrom] = useState(DEFAULT_FROM)
   const [to, setTo] = useState(DEFAULT_TO)
@@ -63,64 +66,70 @@ export function AuditorTab({ gateway }: { gateway: Gateway }) {
   const periodNote = result?.report.status === 'audited' ? askedPeriodOf(result.report, result.asked) : null
 
   return (
-    <section className="tab-panel">
-      <form className="audit-form" onSubmit={run}>
-        <fieldset>
-          <legend>Policy</legend>
-          {POLICIES.map((choice) => (
-            <label key={choice.name} className="policy-choice">
-              <input
-                type="radio"
-                name="policy"
-                value={choice.name}
-                checked={policy === choice.name}
-                onChange={() => setPolicy(choice.name)}
-              />
-              <span className="policy-label">{choice.label}</span>
-              <span className="policy-hint">{choice.hint}</span>
+    <main className="shell">
+      <header className="hero">
+        <h1>Data-Flow Auditor</h1>
+        <p>What staff sent to the company AI, measured against the company's own policy.</p>
+      </header>
+      <section className="panel">
+        <form className="audit-form" onSubmit={run}>
+          <fieldset>
+            <legend>Policy</legend>
+            {POLICIES.map((choice) => (
+              <label key={choice.name} className="policy-choice">
+                <input
+                  type="radio"
+                  name="policy"
+                  value={choice.name}
+                  checked={policy === choice.name}
+                  onChange={() => setPolicy(choice.name)}
+                />
+                <span className="policy-label">{choice.label}</span>
+                <span className="policy-hint">{choice.hint}</span>
+              </label>
+            ))}
+          </fieldset>
+
+          <div className="period">
+            <label>
+              From (UTC)
+              <input type="date" required max={to} value={from} onChange={(event) => setFrom(event.target.value)} />
             </label>
-          ))}
-        </fieldset>
+            <label>
+              To (UTC)
+              <input type="date" required min={from} max={LAST_TO} value={to} onChange={(event) => setTo(event.target.value)} />
+            </label>
+          </div>
 
-        <div className="period">
-          <label>
-            From (UTC)
-            <input type="date" required max={to} value={from} onChange={(event) => setFrom(event.target.value)} />
-          </label>
-          <label>
-            To (UTC)
-            <input type="date" required min={from} max={LAST_TO} value={to} onChange={(event) => setTo(event.target.value)} />
-          </label>
-        </div>
+          <button type="submit" disabled={running}>
+            {running ? 'Running...' : 'Run the audit'}
+          </button>
+        </form>
 
-        <button type="submit" disabled={running}>
-          {running ? 'Running...' : 'Run the audit'}
-        </button>
-      </form>
-
-      <p className="aside">
-        Same events, same period. Change only the policy and run it again: the report changes and no
-        code does.
-      </p>
-
-      {error !== null && (
-        <p className="error" role="alert">
-          {error}
+        <p className="aside">
+          Same events, same period. Change only the policy and run it again: the report changes and no
+          code does.
         </p>
-      )}
-      {result === null && error === null && (
-        <p className="aside">The report appears here after you run the audit.</p>
-      )}
-      {result !== null && (
-        <>
-          {periodNote !== null && <p className="notice notice-period">{periodNote}</p>}
-          <ReportView
-            report={result.report}
-            policy={POLICIES.find((choice) => choice.name === result.policy)?.label ?? result.policy}
-            headingRef={reportHeading}
-          />
-        </>
-      )}
-    </section>
+
+        {error !== null && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {result === null && error === null && (
+          <p className="aside">The report appears here after you run the audit.</p>
+        )}
+        {result !== null && (
+          <>
+            {periodNote !== null && <p className="notice notice-period">{periodNote}</p>}
+            <ReportView
+              report={result.report}
+              policy={POLICIES.find((choice) => choice.name === result.policy)?.label ?? result.policy}
+              headingRef={reportHeading}
+            />
+          </>
+        )}
+      </section>
+    </main>
   )
 }
