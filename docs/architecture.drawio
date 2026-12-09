@@ -1,0 +1,282 @@
+<mxfile host="65bd71144e">
+    <diagram name="Runtime architecture" id="runtime">
+        <mxGraphModel dx="2253" dy="1240" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1170" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" parent="1" style="text;html=1;fontSize=22;fontStyle=1;align=left;verticalAlign=middle;" value="Data-Flow Auditor - what runs on main" vertex="1">
+                    <mxGeometry height="34" width="700" x="40" y="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="subtitle" parent="1" style="text;html=1;fontSize=13;align=left;verticalAlign=middle;fontColor=#555555;" value="Read from the code at commit 6a43789. Dashed means no running path reaches it today. A solid box may still be conditional: read its caption." vertex="1">
+                    <mxGeometry height="24" width="940" x="40" y="64" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend" parent="1" style="swimlane;html=1;startSize=26;fillColor=#ffffff;strokeColor=#666666;fontSize=12;fontStyle=1;" value="Legend" vertex="1">
+                    <mxGeometry height="70" width="520" x="1040" y="30" as="geometry"/>
+                </mxCell>
+                <mxCell id="legendSolid" parent="legend" style="text;html=1;fontSize=11;align=left;" value="Solid: it runs. A caption may add a condition." vertex="1">
+                    <mxGeometry height="20" width="240" x="10" y="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="legendDashed" parent="legend" style="text;html=1;fontSize=11;align=left;fontColor=#b85450;" value="Dashed: no running path reaches it today" vertex="1">
+                    <mxGeometry height="20" width="260" x="250" y="32" as="geometry"/>
+                </mxCell>
+                <mxCell id="gBrowser" parent="1" style="swimlane;html=1;startSize=30;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;verticalAlign=middle;align=center;" value="Browser - part A (src/ui, src/main.tsx)" vertex="1">
+                    <mxGeometry height="330" width="400" x="40" y="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="bMain" parent="gBrowser" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;align=left;spacingLeft=8;" value="main.tsx&lt;br&gt;picks the screen from window.location.pathname&lt;br&gt;/auditor goes to the auditor, anything else to the assistant (ADR-0009)" vertex="1">
+                    <mxGeometry height="60" width="360" x="20" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="bAssistant" parent="gBrowser" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" value="AssistantPage.tsx&lt;br&gt;the chat staff are given" vertex="1">
+                    <mxGeometry height="55" width="170" x="20" y="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="bAuditor" parent="gBrowser" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" value="AuditorPage.tsx&lt;br&gt;picks policy and period" vertex="1">
+                    <mxGeometry height="55" width="170" x="210" y="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="bReport" parent="gBrowser" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=11;" value="ReportView.tsx&lt;br&gt;+ report-summary.ts&lt;br&gt;renders the Report it is given" vertex="1">
+                    <mxGeometry height="55" width="170" x="210" y="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="bHttp" parent="gBrowser" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#f0f4ff;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;align=left;spacingLeft=8;" value="http-gateway.ts - the page&#39;s Gateway&lt;br&gt;each call is a POST. The two pages wrap every call in callGateway&lt;br&gt;(gateway-call.ts), which turns a dropped connection into an ApiError." vertex="1">
+                    <mxGeometry height="55" width="360" x="20" y="260" as="geometry"/>
+                </mxCell>
+                <mxCell id="eMainAssistant" edge="1" parent="gBrowser" source="bMain" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;" target="bAssistant">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eMainAuditor" edge="1" parent="gBrowser" source="bMain" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;" target="bAuditor">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eAuditorReport" edge="1" parent="gBrowser" source="bAuditor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=9;" target="bReport" value="gives it the Report">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eAssistantHttp" edge="1" parent="gBrowser" source="bAssistant" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=9;" target="bHttp" value="chat">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eAuditorHttp" edge="1" parent="gBrowser" source="bAuditor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#6c8ebf;fontSize=9;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="bHttp" value="audit">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="200" y="148"/>
+                            <mxPoint x="200" y="240"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="gServer" parent="1" style="swimlane;html=1;startSize=30;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=13;verticalAlign=middle;align=center;" value="Server (src/server, mounted by vite.config.ts at the repository root)" vertex="1">
+                    <mxGeometry height="330" width="420" x="530" y="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="sVite" parent="gServer" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;align=left;spacingLeft=8;" value="vite.config.ts - api() plugin&lt;br&gt;serves /api/* from npm run dev and vite preview.&lt;br&gt;The App Service process of ADR-0004 is not on main." vertex="1">
+                    <mxGeometry height="65" width="380" x="20" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="sRoutes" parent="gServer" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#82b366;fontSize=11;align=left;spacingLeft=8;" value="api-routes.ts - handleApi&lt;br&gt;knows no web framework. Checks method, content type and shape only;&lt;br&gt;reads at most MAX_BODY_BYTES (100 KiB); maps ApiErrorCode to 400 / 502 / 500." vertex="1">
+                    <mxGeometry height="80" width="380" x="20" y="125" as="geometry"/>
+                </mxCell>
+                <mxCell id="sGateway" parent="gServer" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#eaf5e9;strokeColor=#82b366;fontSize=11;fontStyle=1;align=left;spacingLeft=8;" value="server-gateway.ts - createServerGateway(env)&lt;br&gt;the one place that picks an implementation for every seam:&lt;br&gt;EVENT_LOG_PATH, AZURE_SETTINGS, DEV_STAFF_ID,&lt;br&gt;AZURE_OPENAI_ENDPOINT / _DEPLOYMENT / _API_VERSION.&lt;br&gt;Refuses to start with the fake staff ID when NODE_ENV=production." vertex="1">
+                    <mxGeometry height="95" width="380" x="20" y="225" as="geometry"/>
+                </mxCell>
+                <mxCell id="eViteRoutes" edge="1" parent="gServer" source="sVite" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#82b366;" target="sRoutes">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eGatewayRoutes" edge="1" parent="gServer" source="sGateway" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#82b366;fontSize=10;" target="sRoutes" value="Gateway">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="gAuditor" parent="1" style="swimlane;html=1;startSize=30;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontSize=13;verticalAlign=middle;align=center;" value="Part C - auditor (src/auditor)" vertex="1">
+                    <mxGeometry height="430" width="520" x="1040" y="120" as="geometry"/>
+                </mxCell>
+                <mxCell id="cBuilder" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#f3eef5;strokeColor=#9673a6;fontSize=11;fontStyle=1;" value="report-builder.ts - buildReport(policy text, events, period, Azure settings) returns Report&lt;br&gt;calls the loader, the reader and all four checks below" vertex="1">
+                    <mxGeometry height="70" width="480" x="20" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="cPolicy" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" value="policy-loader.ts&lt;br&gt;reports every problem at once" vertex="1">
+                    <mxGeometry height="50" width="230" x="20" y="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="cEvents" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" value="event-reader.ts&lt;br&gt;counts the lines it could not read" vertex="1">
+                    <mxGeometry height="50" width="230" x="270" y="130" as="geometry"/>
+                </mxCell>
+                <mxCell id="cChecksLabel" parent="gAuditor" style="text;html=1;fontSize=11;fontStyle=2;align=left;fontColor=#555555;" value="The four checks" vertex="1">
+                    <mxGeometry height="18" width="200" x="20" y="190" as="geometry"/>
+                </mxCell>
+                <mxCell id="cNeverSend" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" value="never-send.ts" vertex="1">
+                    <mxGeometry height="40" width="230" x="20" y="212" as="geometry"/>
+                </mxCell>
+                <mxCell id="cDest" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" value="approved-destinations.ts" vertex="1">
+                    <mxGeometry height="40" width="230" x="270" y="212" as="geometry"/>
+                </mxCell>
+                <mxCell id="cDeploy" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" value="deployment-types.ts&lt;br&gt;judges part D&#39;s facts" vertex="1">
+                    <mxGeometry height="45" width="230" x="20" y="262" as="geometry"/>
+                </mxCell>
+                <mxCell id="cRetention" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#9673a6;fontSize=11;" value="log-retention.ts&lt;br&gt;judges part D&#39;s facts" vertex="1">
+                    <mxGeometry height="45" width="230" x="270" y="262" as="geometry"/>
+                </mxCell>
+                <mxCell id="cWording" parent="gAuditor" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#f3eef5;strokeColor=#9673a6;fontSize=11;" value="wording.ts - every sentence a finding or a warning carries, in one place.&lt;br&gt;A could-not-run reason is part D&#39;s own, passed straight through." vertex="1">
+                    <mxGeometry height="50" width="480" x="20" y="325" as="geometry"/>
+                </mxCell>
+                <mxCell id="cNote" parent="gAuditor" style="text;html=1;fontSize=11;fontStyle=2;align=left;fontColor=#555555;" value="A check that cannot run says so by name and reason. It is never guessed." vertex="1">
+                    <mxGeometry height="20" width="480" x="20" y="382" as="geometry"/>
+                </mxCell>
+                <mxCell id="gGateway" parent="1" style="swimlane;html=1;startSize=30;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;fontSize=13;verticalAlign=middle;align=center;" value="Part B - gateway (src/gateway)" vertex="1">
+                    <mxGeometry height="300" width="910" x="40" y="530" as="geometry"/>
+                </mxCell>
+                <mxCell id="pChat" parent="gGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;align=left;spacingLeft=8;" value="chat.ts&lt;br&gt;detect, write ONE event, then forward the message unchanged.&lt;br&gt;The event is written first, so no message leaves without a record.&lt;br&gt;The text itself is never stored: the event has no field for it." vertex="1">
+                    <mxGeometry height="90" width="280" x="20" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="pAudit" parent="gGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;align=left;spacingLeft=8;" value="audit.ts&lt;br&gt;refuse an unknown policy name, then a bad period, then read the events.&lt;br&gt;Only then the policy text and the Azure settings, and all of it&lt;br&gt;goes to buildReport, which is passed in, never imported across parts." vertex="1">
+                    <mxGeometry height="90" width="280" x="320" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="pStandIn" parent="gGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#d79b00;fontSize=11;dashed=1;align=left;spacingLeft=8;fontColor=#666666;" value="stand-in.ts&lt;br&gt;answers from the example reports.&lt;br&gt;Reached by tests only now that&lt;br&gt;the real gateway exists." vertex="1">
+                    <mxGeometry height="90" width="270" x="620" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="pDetect" parent="gGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#fff5e9;strokeColor=#d79b00;fontSize=11;" value="detectors.ts&lt;br&gt;Detect: text in, categories and counts out.&lt;br&gt;The custom ones come from the policy file, read once at start." vertex="1">
+                    <mxGeometry height="70" width="190" x="20" y="215" as="geometry"/>
+                </mxCell>
+                <mxCell id="pModel" parent="gGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#fff5e9;strokeColor=#d79b00;fontSize=11;" value="model-client.ts&lt;br&gt;ModelClient: the real Azure OpenAI client, or a fake. 30 s deadline." vertex="1">
+                    <mxGeometry height="70" width="190" x="250" y="215" as="geometry"/>
+                </mxCell>
+                <mxCell id="pStore" parent="gGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#fff5e9;strokeColor=#d79b00;fontSize=11;" value="event-store.ts&lt;br&gt;EventStore: append and read.&lt;br&gt;Local file today, Blob Storage later" vertex="1">
+                    <mxGeometry height="70" width="190" x="480" y="215" as="geometry"/>
+                </mxCell>
+                <mxCell id="pSettings" parent="gGateway" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#fff5e9;strokeColor=#d79b00;fontSize=11;" value="settings-source.ts&lt;br&gt;SettingsSource: fixed fakes today (OBSERVED or UNREADABLE)" vertex="1">
+                    <mxGeometry height="70" width="190" x="710" y="215" as="geometry"/>
+                </mxCell>
+                <mxCell id="eChatDetect" edge="1" parent="gGateway" source="pChat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="pDetect">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="62" y="165"/>
+                            <mxPoint x="115" y="165"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eChatModel" edge="1" parent="gGateway" source="pChat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="pModel">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="160" y="180"/>
+                            <mxPoint x="345" y="180"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eChatStore" edge="1" parent="gGateway" source="pChat" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;fontSize=10;exitX=0.9;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="pStore" value="append">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="272" y="195"/>
+                            <mxPoint x="527" y="195"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eAuditStore" edge="1" parent="gGateway" source="pAudit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;fontSize=10;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="pStore" value="read">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="530" y="165"/>
+                            <mxPoint x="622" y="165"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eAuditSettings" edge="1" parent="gGateway" source="pAudit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;exitX=0.95;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="pSettings">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="586" y="150"/>
+                            <mxPoint x="805" y="150"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="gSettings" parent="1" style="swimlane;html=1;startSize=30;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=13;verticalAlign=middle;align=center;dashed=1;" value="Part D - Azure settings (src/settings)" vertex="1">
+                    <mxGeometry height="200" width="520" x="1040" y="590" as="geometry"/>
+                </mxCell>
+                <mxCell id="dReader" parent="gSettings" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#b85450;fontSize=11;align=left;spacingLeft=8;dashed=1;" value="azure-settings.ts - readAzureSettings, armGetAs&lt;br&gt;Reads the deployment type and the event log retention over ARM,&lt;br&gt;signed in with a ManagedIdentityCredential.&lt;br&gt;Returns FACTS; part C judges them (ADR-0005).&lt;br&gt;Anything Azure does not document is could-not-run, never a guess." vertex="1">
+                    <mxGeometry height="95" width="480" x="20" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="dNote" parent="gSettings" style="text;html=1;fontSize=11;fontStyle=2;align=left;fontColor=#b85450;" value="No running path reaches this today: the server plugs fixed fakes into SettingsSource, and only the tests call readAzureSettings." vertex="1">
+                    <mxGeometry height="40" width="480" x="20" y="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="xModel" parent="1" style="rounded=1;html=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Azure OpenAI deployment&lt;br&gt;reached when all three AZURE_OPENAI_* settings are set.&lt;br&gt;None of them: a fake model answers.&lt;br&gt;Some of them: the server refuses to start." vertex="1">
+                    <mxGeometry height="85" width="250" x="60" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="xPolicy" parent="1" style="shape=note;size=16;html=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="samples/policy.strict.yaml&lt;br&gt;samples/policy.relaxed.yaml&lt;br&gt;the company&#39;s own policy file" vertex="1">
+                    <mxGeometry height="85" width="230" x="385" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="xEvents" parent="1" style="shape=cylinder3;boundedLbl=1;backgroundOutline=1;size=12;html=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="data/events.jsonl&lt;br&gt;the demo&#39;s local event log,&lt;br&gt;seeded from samples/events.example.jsonl" vertex="1">
+                    <mxGeometry height="85" width="230" x="690" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="xArm" parent="1" style="rounded=1;html=1;whiteSpace=wrap;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;dashed=1;" value="Azure Resource Manager&lt;br&gt;the OpenAI deployment and the storage account&#39;s&lt;br&gt;management policy, read only" vertex="1">
+                    <mxGeometry height="85" width="280" x="1180" y="880" as="geometry"/>
+                </mxCell>
+                <mxCell id="gShared" parent="1" style="swimlane;html=1;startSize=30;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;fontSize=13;verticalAlign=middle;align=center;" value="src/shared - the contract every part builds against. A part reads this folder and its own, never another part&#39;s (docs/contract.md section 1)" vertex="1">
+                    <mxGeometry height="110" width="1520" x="40" y="1010" as="geometry"/>
+                </mxCell>
+                <mxCell id="shApi" parent="gShared" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" value="api.ts&lt;br&gt;Gateway, the two requests,&lt;br&gt;ApiError, PolicyName" vertex="1">
+                    <mxGeometry height="50" width="230" x="20" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="shEvent" parent="gShared" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" value="event.ts&lt;br&gt;the event log line" vertex="1">
+                    <mxGeometry height="50" width="230" x="270" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="shPolicy" parent="gShared" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" value="policy.ts&lt;br&gt;the policy file" vertex="1">
+                    <mxGeometry height="50" width="230" x="520" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="shReport" parent="gShared" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" value="report.ts&lt;br&gt;Finding, CheckResult, Report" vertex="1">
+                    <mxGeometry height="50" width="230" x="770" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="shAzure" parent="gShared" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" value="azure-settings.ts&lt;br&gt;the facts D returns and C judges" vertex="1">
+                    <mxGeometry height="50" width="230" x="1020" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="shTime" parent="gShared" style="rounded=0;html=1;whiteSpace=wrap;fillColor=#ffffff;strokeColor=#666666;fontSize=11;" value="time.ts&lt;br&gt;UTC timestamps" vertex="1">
+                    <mxGeometry height="50" width="230" x="1270" y="45" as="geometry"/>
+                </mxCell>
+                <mxCell id="eHttpServer" edge="1" parent="1" source="bHttp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#333333;fontSize=11;fontStyle=1;" target="sVite" value="HTTP&lt;br&gt;POST /api/chat&lt;br&gt;POST /api/audit">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="490" y="407.5"/>
+                            <mxPoint x="490" y="197.5"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eServerChat" edge="1" parent="1" source="sGateway" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;fontSize=10;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;" target="pChat" value="builds chat">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="645" y="470"/>
+                            <mxPoint x="130" y="470"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eServerAudit" edge="1" parent="1" source="sGateway" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d79b00;fontSize=10;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="pAudit" value="builds audit">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="835" y="490"/>
+                            <mxPoint x="570" y="490"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eAuditBuilder" edge="1" parent="1" source="pAudit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#9673a6;fontSize=11;fontStyle=1;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="cBuilder" value="buildReport, passed in">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="430" y="500"/>
+                            <mxPoint x="1000" y="500"/>
+                            <mxPoint x="1000" y="200"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eStoreFile" edge="1" parent="1" source="pStore" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;startArrow=block;startFill=1;strokeColor=#d6b656;strokeWidth=2;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="xEvents">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="ePolicyAudit" edge="1" parent="1" source="xPolicy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d6b656;strokeWidth=2;fontSize=10;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="pAudit" value="read on every audit">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eModelAzure" edge="1" parent="1" source="pModel" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#d6b656;strokeWidth=2;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;" target="xModel">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eReaderArm" edge="1" parent="1" source="dReader" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="xArm">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1575" y="682"/>
+                            <mxPoint x="1575" y="922"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="eSettingsSeam" edge="1" parent="1" source="pSettings" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#b85450;dashed=1;fontSize=10;fontColor=#b85450;verticalAlign=bottom;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="dReader" value="the seam part D fills">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="eSettingsC" edge="1" parent="1" source="dReader" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;endFill=1;strokeColor=#9673a6;dashed=1;fontSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.1;entryY=1;entryDx=0;entryDy=0;" target="gAuditor" value="facts in, findings out">
+                    <mxGeometry relative="1" as="geometry">
+                        <Array as="points">
+                            <mxPoint x="1000" y="682"/>
+                            <mxPoint x="1000" y="570"/>
+                            <mxPoint x="1092" y="570"/>
+                        </Array>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>
