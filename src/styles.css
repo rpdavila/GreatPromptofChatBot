@@ -111,7 +111,7 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
 .report-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1.5rem; margin: 0; }
 .report-meta dt, .tile dt { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
 .report-meta dd { margin: .15rem 0 0; font-weight: 600; }
-.report-period, .report-run-at { white-space: nowrap; }
+.report-period .day { white-space: nowrap; }
 .report-meta .report-policy { margin: .15rem 0 0; }
 
 .summary-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin: 0 0 1rem; }

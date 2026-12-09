@@ -64,7 +64,18 @@ export function ReportView({
           </div>
           <div>
             <dt>Period (UTC)</dt>
-            <dd className="report-period">{periodOf(report)}</dd>
+            {/* A narrow column breaks the line at "to" and never inside a date:
+                one unbroken line overflowed at 320px in CI's wider font. */}
+            <dd className="report-period">
+              {periodOf(report)
+                .split(' to ')
+                .map((day, index) => (
+                  <span key={day}>
+                    {index > 0 && ' to '}
+                    <span className="day">{day}</span>
+                  </span>
+                ))}
+            </dd>
           </div>
           <div>
             <dt>Run at (UTC)</dt>

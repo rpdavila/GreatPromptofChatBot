@@ -133,9 +133,11 @@ test('prints the report alone, every finding as a table row, and a blank sign-of
   expect(last).toBe('sign-off')
 })
 
-// Seen once at 700 and 900 wide: an unbroken period ran past its own column
-// into the next one.
-test('keeps every report detail inside its own column, at any width', async ({ page }) => {
+// Seen at 700 and 900 wide here, and at 320 in CI, whose font is wider: an
+// unbroken period ran past its own column. The spacing stands in for a font
+// wider than this machine's, so the test does not depend on which is installed.
+test('keeps every report detail inside its own column, at any width and in a wider font', async ({ page }) => {
+  await page.addStyleTag({ content: '.report-meta dd { letter-spacing: .15em }' })
   for (let width = 320; width <= 1400; width += 20) {
     await page.setViewportSize({ width, height: 900 })
     const overflowing = await page.locator('.report-meta dd').evaluateAll((cells) =>
