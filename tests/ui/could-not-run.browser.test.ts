@@ -16,7 +16,9 @@ test('shows the checks that could not run, and says so at the top', async ({ pag
 
   const report = page.getByRole('article', { name: 'Audit report' })
   await expect(report.locator('.report-count')).toHaveText('No deviation found in the checks that ran. 2 checks could not run.')
-  await expect(report.locator('.report-meta')).toHaveText('2026-12-01 · 1 request examined, 2 lines in the event log could not be read')
+  await expect(report.locator('.report-period')).toHaveText('2026-12-01')
+  await expect(report.locator('.report-examined')).toHaveText('1')
+  await expect(report.locator('.report-readable')).toHaveText('2 lines in the event log could not be read')
   await expect(page.getByRole('region', { name: 'Checks that could not run' }).locator('li')).toHaveCount(2)
   await expect(page.locator('.notice-period')).toHaveCount(0)
 })

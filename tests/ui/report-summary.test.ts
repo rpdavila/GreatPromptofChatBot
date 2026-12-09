@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { UnreadableCounts } from '../../src/shared/report'
-import { askedPeriodOf, examinedOf, findingsOf, periodOf } from '../../src/ui/report-summary'
+import {
+  askedPeriodOf,
+  countOf,
+  findingsOf,
+  findingTitle,
+  periodOf,
+  readableOf,
+  runAtOf,
+  warningsPointerOf,
+} from '../../src/ui/report-summary'
 import type { AuditedReport } from '../../src/ui/report-summary'
 
 const NONE_UNREADABLE: UnreadableCounts = { broken_json: 0, unsupported_version: 0, missing_or_wrong_field: 0, unexpected_field: 0 }
@@ -77,23 +86,38 @@ describe('the period asked for, next to the one answered', () => {
   })
 })
 
-describe('what was examined', () => {
+describe('whether every line of the event log could be read', () => {
   it.each([
-    [0, 0, '0 requests examined, every line readable'],
-    [1, 0, '1 request examined, every line readable'],
-    [7, 0, '7 requests examined, every line readable'],
-    [1, 1, '1 request examined, 1 line in the event log could not be read'],
-    [1, 2, '1 request examined, 2 lines in the event log could not be read'],
-  ])('counts %i events and %i unreadable lines', (events, unreadable, expected) => {
+    [0, 'Every line readable'],
+    [1, '1 line in the event log could not be read'],
+    [2, '2 lines in the event log could not be read'],
+  ])('with %i unreadable lines', (unreadable, expected) => {
     const counts = { ...NONE_UNREADABLE, broken_json: unreadable }
-    expect(examinedOf(reportWith({ events_examined: events, unreadable_events: counts }))).toBe(expected)
+    expect(readableOf(reportWith({ events_examined: 1, unreadable_events: counts }))).toBe(expected)
   })
 
   it('adds the unreadable lines up across every reason', () => {
     const counts: UnreadableCounts = { broken_json: 1, unsupported_version: 2, missing_or_wrong_field: 3, unexpected_field: 4 }
-    expect(examinedOf(reportWith({ events_examined: 1, unreadable_events: counts }))).toBe(
-      '1 request examined, 10 lines in the event log could not be read',
+    expect(readableOf(reportWith({ events_examined: 1, unreadable_events: counts }))).toBe(
+      '10 lines in the event log could not be read',
     )
+  })
+})
+
+describe('the line that points to the warnings', () => {
+  it('is absent when there is no warning', () => {
+    expect(warningsPointerOf(EMPTY)).toBeNull()
+  })
+
+  it('counts the warnings', () => {
+    expect(warningsPointerOf(reportWith({ warnings: ['a'] }))).toBe('1 warning affects this result:')
+    expect(warningsPointerOf(reportWith({ warnings: ['a', 'b'] }))).toBe('2 warnings affect this result:')
+  })
+})
+
+describe('when the report was run', () => {
+  it('is the given time in UTC, to the minute', () => {
+    expect(runAtOf(new Date('2026-12-09T11:49:59.900Z'))).toBe('2026-12-09 11:49 UTC')
   })
 })
 
@@ -120,5 +144,36 @@ describe('how many deviations', () => {
     for (const forbidden of ['compliant', 'illegal', 'approved']) {
       expect(said).not.toContain(forbidden)
     }
+  })
+})
+
+describe('a finding card title, in plain language', () => {
+  const finding = (rule: AuditedReport['findings'][number]['rule'], value: string) =>
+    ({ rule, value, priority: 'high', seen: 'seen', recommendation: 'do' }) as const
+
+  it.each([
+    ['approved_destinations', '[shop-ai.openai.azure.com]', 'Gateway sent requests to a destination the policy does not list'],
+    ['allowed_deployment_types', '[data_zone_eu, regional]', 'AI deployment of a type the policy does not allow'],
+    ['max_log_retention_days', '90', 'Event log kept longer than the policy allows'],
+    ['never_send', '[iban]', 'Sensitive data sent to the AI: IBAN'],
+    ['never_send', '[card_number]', 'Sensitive data sent to the AI: Card number'],
+    ['never_send', '[email]', 'Sensitive data sent to the AI: Email address'],
+  ] as const)('titles %s %s as "%s"', (rule, value, title) => {
+    expect(findingTitle(finding(rule, value))).toBe(title)
+  })
+
+  // A custom category is the company's own name, from its own policy file.
+  it('names a custom category as the policy does', () => {
+    expect(findingTitle(finding('never_send', '[customer_no]'))).toBe('Sensitive data sent to the AI: customer_no')
+    expect(findingTitle(finding('never_send', '[toString]'))).toBe('Sensitive data sent to the AI: toString')
+  })
+})
+
+describe('the deviations of one severity', () => {
+  it('counts the findings that carry it, and none when there are none', () => {
+    const report = reportWith({ findings: [{ ...findings(1)[0], priority: 'medium' }, ...findings(2)] })
+    expect(countOf(report, 'high')).toBe(2)
+    expect(countOf(report, 'medium')).toBe(1)
+    expect(countOf(report, 'low')).toBe(0)
   })
 })

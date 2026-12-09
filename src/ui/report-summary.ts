@@ -1,4 +1,5 @@
-import type { Report } from '../shared/report'
+import type { Priority, Rule } from '../shared/policy'
+import type { Finding, Report } from '../shared/report'
 
 // The report the auditor could build. The other kind, policy_invalid, has no
 // period, counts or findings to summarise: the screen lists its problems.
@@ -17,10 +18,13 @@ function count(n: number, one: string, many: string): string {
 // included: 2026-11-01T00:00:00Z to 2026-12-03T00:00:00Z reads "2026-11-01 to
 // 2026-12-02", the dates the form was given. A period inside one day is that
 // day alone, since "2026-12-01 to 2026-12-01" reads like a typo.
+// The screen breaks a narrow line at this and never inside a date.
+export const PERIOD_SEPARATOR = ' to '
+
 function days(period: AuditedReport['period']): string {
   const first = period.from.slice(0, 10)
   const last = new Date(Date.parse(period.to) - 1).toISOString().slice(0, 10)
-  return first === last ? first : `${first} to ${last}`
+  return first === last ? first : `${first}${PERIOD_SEPARATOR}${last}`
 }
 
 // The period the report says it covers, which is not necessarily the period
@@ -37,13 +41,20 @@ export function askedPeriodOf(report: AuditedReport, asked: AuditedReport['perio
   return `You asked for ${days(asked)}. This report covers ${periodOf(report)}.`
 }
 
-// The reader counts unreadable lines per reason; the headline needs only the
+// The reader counts unreadable lines per reason; the summary needs only the
 // total, and a total above zero is never hidden.
-export function examinedOf(report: AuditedReport): string {
-  const requests = count(report.events_examined, 'request', 'requests')
+export function readableOf(report: AuditedReport): string {
   const unreadable = Object.values(report.unreadable_events).reduce((sum, n) => sum + n, 0)
-  if (unreadable === 0) return `${requests} examined, every line readable`
-  return `${requests} examined, ${count(unreadable, 'line', 'lines')} in the event log could not be read`
+  if (unreadable === 0) return 'Every line readable'
+  return `${count(unreadable, 'line', 'lines')} in the event log could not be read`
+}
+
+// The warnings sit under Data limitations, below the findings; this line keeps
+// them next to the numbers they qualify, so a "0" is never read alone.
+export function warningsPointerOf(report: AuditedReport): string | null {
+  const n = report.warnings.length
+  if (n === 0) return null
+  return `${n === 1 ? '1 warning affects' : `${n} warnings affect`} this result:`
 }
 
 // "No deviation found" and not "compliant": docs/project-brief.md puts the
@@ -58,4 +69,35 @@ export function findingsOf(report: AuditedReport): string {
   const notRun = report.checks_that_could_not_run.length
   if (notRun === 0) return found
   return `${found} in the checks that ran. ${count(notRun, 'check', 'checks')} could not run.`
+}
+
+// A finding's title in plain language, built here from its rule and value: the
+// report itself carries only the policy's own wording, which the card still
+// shows underneath.
+const RULE_TITLES: Record<Exclude<Rule, 'never_send'>, string> = {
+  approved_destinations: 'Gateway sent requests to a destination the policy does not list',
+  allowed_deployment_types: 'AI deployment of a type the policy does not allow',
+  max_log_retention_days: 'Event log kept longer than the policy allows',
+}
+
+// The three built-in categories (docs/formats.md section 2). A custom one is
+// named by the company's own policy file, so it is shown as the policy names it.
+const CATEGORY_NAMES: Record<string, string> = { iban: 'IBAN', card_number: 'Card number', email: 'Email address' }
+
+export function findingTitle(finding: Finding): string {
+  if (finding.rule !== 'never_send') return RULE_TITLES[finding.rule]
+  // A never_send finding's value is its one category in brackets: "[iban]".
+  const category = finding.value.replace(/^\[|\]$/g, '')
+  return `Sensitive data sent to the AI: ${Object.hasOwn(CATEGORY_NAMES, category) ? CATEGORY_NAMES[category] : category}`
+}
+
+// How many findings carry this severity.
+export function countOf(report: AuditedReport, priority: Priority): number {
+  return report.findings.filter((finding) => finding.priority === priority).length
+}
+
+// When the report was shown, by the browser's clock, to the minute, in UTC like
+// the period above it.
+export function runAtOf(time: Date): string {
+  return `${time.toISOString().slice(0, 16).replace('T', ' ')} UTC`
 }
