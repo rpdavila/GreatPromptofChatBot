@@ -14,7 +14,7 @@ One folder per part, plus one for the shapes they share.
 |---|---|---|
 | `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`, `azure-settings.ts`, `time.ts`. The shapes, the lists their types are read off, one constant, and the one timestamp rule two parts apply. |
 | `src/ui/` | A, front end | The chat tab, the auditor tab with the policy picker, the report display. |
-| `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `audit.ts` with its event store and settings source; the chat is still `stand-in.ts`. |
+| `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `chat.ts`, `detectors.ts`, `audit.ts`, and their seams with local implementations: the event store, the model client and the settings source. |
 | `src/auditor/` | C | Policy loader, event reader, the four checks, building the report. |
 | `src/settings/` | D | Reading the Azure deployment and storage settings. |
 | `src/server/` | no owner yet | The two endpoints over HTTP, `api-routes.ts`, for whichever `Gateway` the server holds, and `server-gateway.ts`, which builds that `Gateway` from the parts and the environment. |
@@ -77,7 +77,9 @@ findings in one sorted list and the could-not-run reasons in another.
 ## 3. The two endpoints
 
 Both are POST, both take and return JSON, and both are served by the same
-process that serves the front end (ADR-0004).
+process that serves the front end (ADR-0004). A request without the
+`Content-Type: application/json` header, or with a body over 100 KiB, gets
+`bad_request` before it reaches the gateway (`src/server/api-routes.ts`).
 
 ### `POST /api/chat`
 
@@ -177,10 +179,12 @@ report files. The front end holds a `Gateway` and cannot tell which
 implementation it has, so part A is built and shown before parts B and C
 exist, and part B replaces the stand-in without the front end changing. The
 page holds `src/ui/http-gateway.ts`, which POSTs to the two endpoints;
-`npm run dev` and `npm run preview` answer them through
+`npm run dev` and `vite preview` answer them through
 `src/server/api-routes.ts` (`vite.config.ts`), so the HTTP leg is already the
-real one. Behind it, `src/server/server-gateway.ts` holds part B's audit and,
-until part B's chat exists, the stand-in's chat. This
+real one. Behind it, `src/server/server-gateway.ts` holds part B; the stand-in
+is no longer served, and only two tests still use it. `vite preview` sets
+`NODE_ENV` to production when it is unset, which refuses the development-only
+staff ID, so it runs as `NODE_ENV=development npx vite preview`. This
 is the same shape ADR-0004 chose for the model client: one narrow interface,
 a real implementation and a fake, with the tests on the fake.
 

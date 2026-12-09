@@ -1,13 +1,16 @@
 import { constants, copyFileSync, mkdirSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { appendFile, readFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
+import type { Event } from '../shared/event'
 
 // Where the event log is kept. The gateway holds one of these and never knows
-// whether it is a local file or, later, Blob Storage (ADR-0002). A read that
-// fails throws; the gateway answers that as upstream_unavailable.
+// whether it is a local file or, later, Blob Storage (ADR-0002). A read or a
+// write that fails throws; the gateway answers that as upstream_unavailable.
 export type EventStore = {
   // The whole log as JSON Lines text, which is what the auditor reads.
   read(): Promise<string>
+  // One line at the end of the log (docs/formats.md section 1).
+  append(event: Event): Promise<void>
 }
 
 // The demo's local log (docs/project-brief.md, "Where the logs are stored").
@@ -24,5 +27,6 @@ export function createLocalFileStore(path: string, seedPath: string): EventStore
   }
   return {
     read: () => readFile(path, 'utf8'),
+    append: (event) => appendFile(path, `${JSON.stringify(event)}\n`, 'utf8'),
   }
 }

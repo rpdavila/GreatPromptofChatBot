@@ -1,23 +1,10 @@
-import type { IncomingMessage } from 'node:http'
 import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import type { Gateway } from './src/shared/api'
 import { handleApi } from './src/server/api-routes'
 import { createServerGateway } from './src/server/server-gateway'
 
-function readBody(request: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let body = ''
-    request.setEncoding('utf8')
-    request.on('data', (chunk: string) => {
-      body += chunk
-    })
-    request.on('end', () => resolve(body))
-    request.on('error', reject)
-  })
-}
-
-// Serves POST /api/chat and /api/audit from `npm run dev` and `npm run
+// Serves POST /api/chat and /api/audit from `npm run dev` and `vite
 // preview`, so the page talks to its gateway over HTTP exactly as it will on
 // App Service. createServerGateway picks the gateway's parts from the
 // environment; the production process (ADR-0004) is not written yet and will
@@ -27,14 +14,12 @@ function middlewareFor(gateway: Gateway): Connect.NextHandleFunction {
   return (request, response, next) => {
     const path = (request.url ?? '').split('?')[0]
     if (!path.startsWith('/api/')) return next()
-    readBody(request)
-      .then((body) => handleApi(gateway, request.method ?? '', path, body))
-      .then((reply) => {
-        if (!reply) return next()
-        response.statusCode = reply.status
-        response.setHeader('Content-Type', 'application/json')
-        response.end(JSON.stringify(reply.body))
-      }, next)
+    handleApi(gateway, request.method ?? '', path, request.headers['content-type'], request).then((reply) => {
+      if (!reply) return next()
+      response.statusCode = reply.status
+      response.setHeader('Content-Type', 'application/json')
+      response.end(JSON.stringify(reply.body))
+    }, next)
   }
 }
 

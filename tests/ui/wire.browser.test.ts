@@ -17,7 +17,7 @@ test('a chat message travels as a POST to /api/chat', async ({ page }) => {
   expect(sent.method()).toBe('POST')
   expect(sent.postDataJSON()).toStrictEqual({ message: 'Hello there' })
   expect((await sent.response())?.status()).toBe(200)
-  await expect(page.locator('.turn-reply')).toHaveText(/No model is connected yet/)
+  await expect(page.locator('.turn-reply')).toHaveText(/This is the fake model/)
 })
 
 test('an audit travels as a POST to /api/audit with the policy and a UTC period that includes the To day', async ({ page }) => {
@@ -30,7 +30,7 @@ test('an audit travels as a POST to /api/audit with the policy and a UTC period 
   expect(body.policy).toBe('relaxed')
   // The form's To is 2026-12-02 and included, so the end sent is the next
   // midnight: the end of a period is not included.
-  await expect(page.getByLabel('To', { exact: true })).toHaveValue('2026-12-02')
+  await expect(page.getByLabel('To (UTC)')).toHaveValue('2026-12-02')
   expect(body.from).toBe('2026-11-01T00:00:00Z')
   expect(body.to).toBe('2026-12-03T00:00:00Z')
   await expect(page.getByRole('article', { name: 'Audit report' })).toBeVisible()

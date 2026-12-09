@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// A node one-liner rather than cp, so the command also runs where the shell is
+// cmd.exe. `node -e` has the built-in modules such as fs available by name
+// (observed on Node 22.23).
+function freshLog(from: string, to: string): string {
+  return `node -e "fs.mkdirSync('data/browser-tests', { recursive: true }); fs.copyFileSync('${from}', '${to}')"`
+}
+
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.browser.test.ts',
@@ -12,20 +19,26 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // Each server starts on its own fresh copy of an example log under
+  // data/browser-tests/ (gitignored), since the chat writes to it: the tests
+  // never depend on this machine's data/events.jsonl or on a tracked sample.
+  // No server is reused: a dev server already running on these ports would
+  // have its own log, and the tests would write into it. Stop it first.
   webServer: [
     {
-      command: 'npm run dev',
+      command: `${freshLog('samples/events.example.jsonl', 'data/browser-tests/events.jsonl')} && npm run dev`,
       url: 'http://127.0.0.1:4173',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
+      env: { EVENT_LOG_PATH: 'data/browser-tests/events.jsonl', AZURE_SETTINGS: 'observed' },
     },
     // The day Azure could not be read: the invalid example log and fake
     // settings whose two reads failed, for the could-not-run screen
-    // (tests/ui/could-not-run.browser.test.ts). The audit only reads the log.
+    // (tests/ui/could-not-run.browser.test.ts).
     {
-      command: 'npm run dev -- --port 4174 --strictPort',
+      command: `${freshLog('samples/events.invalid.example.jsonl', 'data/browser-tests/could-not-run.jsonl')} && npm run dev -- --port 4174 --strictPort`,
       url: 'http://127.0.0.1:4174',
-      reuseExistingServer: !process.env.CI,
-      env: { EVENT_LOG_PATH: 'samples/events.invalid.example.jsonl', AZURE_SETTINGS: 'unreadable' },
+      reuseExistingServer: false,
+      env: { EVENT_LOG_PATH: 'data/browser-tests/could-not-run.jsonl', AZURE_SETTINGS: 'unreadable' },
     },
   ],
 })

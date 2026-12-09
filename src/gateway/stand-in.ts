@@ -6,10 +6,8 @@ import strictExample from '../../samples/report.strict.example.json'
 
 // A gateway that answers from the example files, so the front end could be
 // built and shown before the real gateway and auditor existed (ADR-0002, Step
-// 0). Part B's audit has replaced its audit on the server
-// (src/server/server-gateway.ts); its chat is still served until part B's
-// chat exists, and its audit is kept only for tests (contract.test.ts,
-// api-routes.test.ts).
+// 0). Part B has replaced it on the server (src/server/server-gateway.ts);
+// it is kept only for two tests (contract.test.ts, api-routes.test.ts).
 //
 // The three casts are held by tests/shared/contract.test.ts, which checks each
 // example file against the Report type field by field.

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
 
-// Part A against the dev server's gateway: chat from the stand-in, the audit
-// from part B over data/events.jsonl (a copy of samples/events.example.jsonl)
-// and the observed Azure settings.
+// Part A against the dev server's gateway: part B with the fake model, a fresh
+// copy of samples/events.example.jsonl as the event log, and the observed Azure
+// settings (playwright.config.ts).
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -25,13 +25,13 @@ test('refuses an empty message and says what to do about it', async ({ page }) =
   await expect(page.getByRole('alert')).toHaveText('Type a message before sending it.')
 })
 
-test('answers a message without sending the text anywhere', async ({ page }) => {
+test('answers a message from the fake model, which sends it nowhere', async ({ page }) => {
   await page.getByLabel('Your message').fill('Please summarise this invoice')
   await page.getByRole('button', { name: 'Send' }).click()
 
   const reply = page.locator('.turn-reply')
-  await expect(reply).toHaveText(/No model is connected yet/)
-  // The gateway never sees its own echo: the reply is built from the length.
+  await expect(reply).toHaveText(/This is the fake model/)
+  // The fake model never echoes the text: its reply is built from the length.
   await expect(reply).not.toHaveText(/invoice/)
   await expect(page.getByLabel('Your message')).toHaveValue('')
   await expect(page.getByRole('alert')).toHaveCount(0)
@@ -114,11 +114,29 @@ test('does not run with a To date whose next day has no four-digit year', async 
   page.on('request', (request) => {
     if (request.url().endsWith('/api/audit')) sent = true
   })
-  await page.getByLabel('To', { exact: true }).fill('9999-12-31')
+  await page.getByLabel('To (UTC)').fill('9999-12-31')
   await page.getByRole('button', { name: 'Run the audit' }).click()
   await expect(page.getByRole('button', { name: 'Run the audit' })).toBeEnabled()
   await expect(page.getByRole('article', { name: 'Audit report' })).toHaveCount(0)
   expect(sent).toBe(false)
+})
+
+test('a message with an IBAN shows up in an audit of today, sent to the fake model', async ({ page }) => {
+  await page.getByLabel('Your message').fill('Please pay DE89 3704 0044 0532 0130 00')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.locator('.turn-reply')).toHaveText(/This is the fake model/)
+
+  // Other tests chat at the same time, so this checks what is found, not how many.
+  const today = new Date().toISOString().slice(0, 10)
+  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.getByLabel('To (UTC)').fill(today)
+  await page.getByLabel('From (UTC)').fill(today)
+  await page.getByRole('button', { name: 'Run the audit' }).click()
+
+  const report = page.getByRole('article', { name: 'Audit report' })
+  await expect(report.locator('.report-meta')).toContainText(today)
+  await expect(report.locator('.finding').filter({ hasText: 'fake-model.invalid' })).toHaveCount(1)
+  await expect(report.locator('.finding').filter({ hasText: 'iban' })).toHaveCount(1)
 })
 
 test('Enter sends a message and Shift+Enter starts a new line', async ({ page }) => {

@@ -102,6 +102,10 @@ A review scoped to "does the feature work" will never find the others.
     touched. After swapping a mechanism, search the repository for the old one
     by name and read each hit. A reader who follows the paragraph you forgot
     acts on it, which is why a prose-only diff still owes the logic pass.
+21. **Was a race measured, or seen once?** Anything that depends on timing - a
+    connection closing, two writes, a timeout - can pass one try and fail the
+    next. Run it tens of times before calling it settled, and make its test
+    repeat it.
 
 ## Challenge the scope BEFORE building, not after
 
