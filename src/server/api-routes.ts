@@ -40,11 +40,43 @@ function auditRequest(value: unknown): AuditRequest | null {
   return { policy: policy as AuditRequest['policy'], from, to }
 }
 
+// The largest request body read, in bytes. A chat message is the largest
+// body the page sends; an audit request is under 200 bytes.
+export const MAX_BODY_BYTES = 100 * 1024
+
+// The body, or null once it passes MAX_BODY_BYTES.
+async function readBody(body: AsyncIterable<Uint8Array>): Promise<string | null> {
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for await (const chunk of body) {
+    size += chunk.byteLength
+    if (size > MAX_BODY_BYTES) return null
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks).toString('utf8')
+}
+
 // null means the path is not an API route, so the caller serves it as a page.
-export async function handleApi(gateway: Gateway, method: string, path: string, rawBody: string): Promise<ApiReply | null> {
+// `body` is the request itself in Node, read here so the size limit holds for
+// every server that calls this.
+export async function handleApi(
+  gateway: Gateway,
+  method: string,
+  path: string,
+  contentType: string | undefined,
+  body: AsyncIterable<Uint8Array>,
+): Promise<ApiReply | null> {
   if (path !== '/api/chat' && path !== '/api/audit') return null
   if (method !== 'POST') return error('bad_request', `Send ${path} as a POST request.`)
+  // Another site's page can POST here without asking first only as text/plain,
+  // a form or multipart (the Fetch standard's CORS-safelisted Content-Type
+  // values). Requiring JSON makes the browser ask, and nothing here answers yes.
+  if ((contentType ?? '').split(';')[0].trim().toLowerCase() !== 'application/json') {
+    return error('bad_request', 'Send the request body as application/json.')
+  }
 
+  const rawBody = await readBody(body)
+  if (rawBody === null) return error('bad_request', `The request is larger than ${MAX_BODY_BYTES / 1024} KiB.`)
   let parsed: unknown
   try {
     parsed = JSON.parse(rawBody)

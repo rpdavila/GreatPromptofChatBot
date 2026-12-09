@@ -6,7 +6,8 @@ import type { CustomDetector } from '../shared/policy'
 export type Detection = { categories: string[]; counts: Record<string, number> }
 export type Detect = (text: string) => Detection
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g
+const LOCAL_PART = /[A-Za-z0-9._%+-]+/g
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/y
 
 // How a number is written in a message: groups of characters, separated by
 // single spaces (or dashes, for a card). A regular expression alone takes the
@@ -33,7 +34,7 @@ export function createDetector(custom: Record<string, CustomDetector>): Detect {
     const found: [string, number][] = [
       ['iban', ibans.length],
       ['card_number', find(rest, CARD_NUMBER).length],
-      ['email', [...text.matchAll(EMAIL)].length],
+      ['email', countEmails(text)],
       ...customCounters.map(([name, count]) => [name, count(text)] as [string, number]),
     ]
     const present = found.filter(([, n]) => n > 0)
@@ -53,6 +54,24 @@ function counterFor(detector: CustomDetector): (text: string) => number {
     const lower = text.toLowerCase()
     return keywords.reduce((sum, keyword) => sum + lower.split(keyword).length - 1, 0)
   }
+}
+
+// The same count as matching EMAIL with the g flag, without its cost on a long
+// run with no @: that search starts again at every character of the run, so
+// its time grows with the square of the run's length. `@` cannot be in a local
+// part, so every start inside one run needs the @ at the run's end, and if the
+// run's first character fails, the rest of the run fails too.
+function countEmails(text: string): number {
+  let count = 0
+  LOCAL_PART.lastIndex = 0
+  for (let run = LOCAL_PART.exec(text); run; run = LOCAL_PART.exec(text)) {
+    EMAIL.lastIndex = run.index
+    if (EMAIL.test(text)) {
+      count++
+      LOCAL_PART.lastIndex = EMAIL.lastIndex
+    }
+  }
+  return count
 }
 
 // The [start, end) of each match in the text.

@@ -77,7 +77,9 @@ findings in one sorted list and the could-not-run reasons in another.
 ## 3. The two endpoints
 
 Both are POST, both take and return JSON, and both are served by the same
-process that serves the front end (ADR-0004).
+process that serves the front end (ADR-0004). A request without the
+`Content-Type: application/json` header, or with a body over 100 KiB, gets
+`bad_request` before it reaches the gateway (`src/server/api-routes.ts`).
 
 ### `POST /api/chat`
 

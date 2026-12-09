@@ -86,6 +86,26 @@ describe('the detectors', () => {
     })
   })
 
+  // Where a search starts again: right after a match, even inside a run of
+  // address characters, and past a run that failed, never inside it.
+  it.each([
+    ['a@b.com.c@d.com', 2],
+    ['a@b.com+@d.com', 2],
+    ['a@b@c.com', 1],
+    ['not@an-address x@y.de', 1],
+    ['first.last+tag@sub.example.co.uk', 1],
+  ])('counts the email addresses in %s as %i', (text, count) => {
+    expect(detect(text).counts.email).toBe(count)
+  })
+
+  // Matching the pattern from every character of a long run with no @ took
+  // seconds at this size.
+  it('reads 100 KiB without a space or an @ in well under a second', () => {
+    const started = performance.now()
+    expect(detect('a'.repeat(100 * 1024)).counts).toStrictEqual({})
+    expect(performance.now() - started).toBeLessThan(500)
+  })
+
   it('counts a custom pattern each time it matches', () => {
     expect(detect('Customers KD-123456 and KD-654321, not KD-12')).toStrictEqual({
       categories: ['customer_no'],
