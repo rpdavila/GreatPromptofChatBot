@@ -123,9 +123,9 @@ describe('handleApi', () => {
     })
   })
 
-  // Over a real connection: a server stops reading a body that is far too large
-  // and still answers.
-  it('answers a 5 MB body over HTTP with the 400', async () => {
+  // Over a real connection. Cutting the read off lost the 400 to a reset
+  // connection about one time in three at this size, so it is sent 20 times.
+  it('answers a 200 KiB body over HTTP with the 400, every time', async () => {
     const server = createServer((request, response) => {
       void handleApi(untouched, request.method ?? '', request.url ?? '', request.headers['content-type'], request).then((reply) => {
         response.statusCode = reply?.status ?? 404
@@ -136,13 +136,15 @@ describe('handleApi', () => {
     try {
       const address = server.address()
       if (address === null || typeof address === 'string') throw new Error('no port')
-      const response = await fetch(`http://127.0.0.1:${address.port}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': JSON_TYPE },
-        body: chatOfSize(5_000_000),
-      })
-      expect(response.status).toBe(400)
-      expect(await response.json()).toMatchObject({ code: 'bad_request' })
+      for (let i = 0; i < 20; i++) {
+        const response = await fetch(`http://127.0.0.1:${address.port}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': JSON_TYPE },
+          body: chatOfSize(200 * 1024),
+        })
+        expect(response.status).toBe(400)
+        expect(await response.json()).toMatchObject({ code: 'bad_request' })
+      }
     } finally {
       server.close()
     }
