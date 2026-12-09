@@ -23,18 +23,13 @@ body { margin: 0; min-width: 320px; min-height: 100vh; }
 .hero h1 { margin: .15rem 0 .5rem; font-size: clamp(2.2rem, 5vw, 3.6rem); letter-spacing: -.05em; }
 .hero p { color: #b9c4d0; font-size: 1.1rem; max-width: 42rem; margin: 0; }
 
-.tabs { display: flex; gap: .25rem; padding: 0 var(--gutter); background: var(--ink); }
-.tab {
-  font: inherit; font-size: 1rem; cursor: pointer;
-  border: 0; border-radius: .4rem .4rem 0 0;
-  padding: .7rem 1.4rem; background: #33405a; color: #cfd8e3;
-}
-.tab-on { background: var(--paper); color: var(--ink); font-weight: 600; }
-/* Drawn inside the tab, in a colour that stands out from that tab's own background. */
-.tab:focus-visible { outline: 2px solid #f8fafc; outline-offset: -4px; }
-.tab-on:focus-visible { outline-color: var(--ink); }
+.panel { padding: 2rem var(--gutter) 4rem; max-width: 100%; }
 
-.tab-panel { padding: 2rem var(--gutter) 4rem; max-width: 100%; }
+/* Read by a screen reader, not drawn. */
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
 
 .aside { color: var(--muted); max-width: 46rem; line-height: 1.6; }
 
@@ -49,21 +44,45 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
   padding: .75rem 1rem; max-width: 46rem; border-radius: 0 .3rem .3rem 0;
 }
 
-/* Chat */
-.turns { list-style: none; padding: 0; margin: 1.5rem 0; max-width: 46rem; }
-.turns li { margin-bottom: 1rem; }
-.turn-sent, .turn-reply { margin: 0 0 .35rem; padding: .7rem 1rem; border-radius: .5rem; }
-.turn-sent { background: var(--ink); color: #f8fafc; white-space: pre-wrap; }
-.turn-reply { background: var(--card); border: 1px solid var(--line); }
+/* Assistant: a bar on top, the conversation scrolling under it, the input at
+   the bottom. 100dvh, so a phone's address bar does not hide the input. */
+.assistant { height: 100vh; height: 100dvh; display: flex; flex-direction: column; --column: min(46rem, 100% - 2.5rem); }
+.assistant-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .8rem max(1.25rem, calc((100% - 46rem) / 2)); background: var(--ink); color: #f8fafc;
+}
+.assistant-bar h1 { margin: 0; font-size: 1.2rem; letter-spacing: -.02em; }
+.assistant-bar p { margin: .1rem 0 0; color: #b9c4d0; font-size: .85rem; }
+.new-chat {
+  font: inherit; font-size: .9rem; cursor: pointer; border: 1px solid #5d6b7d; border-radius: .4rem;
+  padding: .45rem .9rem; background: transparent; color: #f8fafc;
+}
+.new-chat:disabled { opacity: .45; cursor: default; }
+.new-chat:focus-visible { outline: 2px solid #f8fafc; outline-offset: 2px; }
+
+.conversation { flex: 1; overflow-y: auto; }
+.turns { list-style: none; padding: 1.5rem 0; margin: 0 auto; width: var(--column); }
+.turns li { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .5rem; }
+.turn-sent, .turn-reply, .turn-greeting {
+  margin: 0; padding: .65rem 1rem; max-width: 80%; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.turn-sent { align-self: flex-end; background: var(--ink); color: #f8fafc; border-radius: 1rem 1rem .25rem 1rem; }
+.turn-reply, .turn-greeting {
+  align-self: flex-start; background: var(--card); border: 1px solid var(--line);
+  border-radius: 1rem 1rem 1rem .25rem;
+}
 .turn-waiting { color: var(--muted); font-style: italic; }
 
-.chat-form { display: grid; gap: .5rem; max-width: 46rem; }
-.chat-form label { font-weight: 600; }
-.chat-form textarea {
-  font: inherit; padding: .7rem; border-radius: .5rem;
-  border: 1px solid var(--line); resize: vertical;
+.composer { border-top: 1px solid var(--line); background: var(--card); padding: .9rem 0 .6rem; }
+.composer > * { width: var(--column); margin-left: auto; margin-right: auto; }
+.composer .error { margin-bottom: .75rem; }
+.composer-row { display: flex; gap: .6rem; align-items: flex-end; }
+.composer textarea {
+  flex: 1; font: inherit; padding: .65rem .8rem; border-radius: .6rem;
+  border: 1px solid var(--line); resize: none;
 }
-.chat-form button { justify-self: start; }
+.composer-notice { margin-top: .5rem; margin-bottom: 0; color: var(--muted); font-size: .8rem; }
 
 /* Auditor */
 .audit-form { display: grid; gap: 1.25rem; max-width: 46rem; margin-bottom: 1.25rem; }

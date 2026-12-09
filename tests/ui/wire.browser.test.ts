@@ -21,7 +21,7 @@ test('a chat message travels as a POST to /api/chat', async ({ page }) => {
 })
 
 test('an audit travels as a POST to /api/audit with the policy and a UTC period that includes the To day', async ({ page }) => {
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByLabel('Relaxed').check()
   const request = page.waitForRequest('**/api/audit')
   await page.getByRole('button', { name: 'Run the audit' }).click()
@@ -56,7 +56,7 @@ test('an answer that is not JSON, like a proxy error page, reads as no answer', 
   await page.route('**/api/audit', (route) =>
     route.fulfill({ status: 502, contentType: 'text/html', body: '<html>Bad Gateway</html>' }),
   )
-  await page.getByRole('tab', { name: 'Auditor' }).click()
+  await page.goto('/auditor')
   await page.getByRole('button', { name: 'Run the audit' }).click()
 
   await expect(page.getByRole('alert')).toHaveText('The gateway did not answer. Check your connection and try again.')
