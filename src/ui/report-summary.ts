@@ -1,4 +1,4 @@
-import { PRIORITIES, type Priority, type Rule } from '../shared/policy'
+import type { Priority, Rule } from '../shared/policy'
 import type { Finding, Report } from '../shared/report'
 
 // The report the auditor could build. The other kind, policy_invalid, has no
@@ -88,12 +88,9 @@ export function findingTitle(finding: Finding): string {
   return `Sensitive data sent to the AI: ${Object.hasOwn(CATEGORY_NAMES, category) ? CATEGORY_NAMES[category] : category}`
 }
 
-// How many findings of each severity, high first, leaving out the ones with none.
-export function severitiesOf(report: AuditedReport): { priority: Priority; count: number }[] {
-  return PRIORITIES.map((priority) => ({
-    priority,
-    count: report.findings.filter((finding) => finding.priority === priority).length,
-  })).filter(({ count }) => count > 0)
+// How many findings carry this severity.
+export function countOf(report: AuditedReport, priority: Priority): number {
+  return report.findings.filter((finding) => finding.priority === priority).length
 }
 
 // When the report was shown, by the browser's clock, to the minute, in UTC like

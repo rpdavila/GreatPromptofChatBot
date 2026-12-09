@@ -62,6 +62,14 @@ describe('ReportView', () => {
     expect(html.indexOf('limitations-scope')).toBeGreaterThan(html.indexOf('id="data-limitations"'))
   })
 
+  // The relaxed sample rates max_log_retention_days low.
+  it('adds a Low tile only when a finding is rated low', () => {
+    const finding = { rule: 'max_log_retention_days', value: '365', seen: 'seen', recommendation: 'do' } as const
+    expect(render({ ...REPORT, findings: [{ ...finding, priority: 'medium' }] })).not.toContain('report-low')
+    const html = render({ ...REPORT, findings: [{ ...finding, priority: 'low' }] })
+    expect(html).toContain('<dt>Low</dt><dd class="tile-value report-low">1</dd>')
+  })
+
   it('has no findings table when nothing was found', () => {
     expect(render(REPORT)).not.toContain('<table')
   })

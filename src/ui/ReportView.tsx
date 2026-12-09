@@ -1,6 +1,6 @@
 import type { Report } from '../shared/report'
 import { LEGAL_ASSESSMENT_NOTICE, UNSEEN_TRAFFIC_NOTICE } from '../shared/report'
-import { findingsOf, findingTitle, periodOf, readableOf, runAtOf, severitiesOf, warningsPointerOf } from './report-summary'
+import { countOf, findingsOf, findingTitle, periodOf, readableOf, runAtOf, warningsPointerOf } from './report-summary'
 
 export function ReportView({
   report,
@@ -36,8 +36,7 @@ export function ReportView({
     )
   }
 
-  const severities = severitiesOf(report)
-  const tileOf = (priority: 'high' | 'medium') => severities.find((s) => s.priority === priority)?.count ?? 0
+  const low = countOf(report, 'low')
   const pointer = warningsPointerOf(report)
   const notRun = report.checks_that_could_not_run
 
@@ -86,12 +85,20 @@ export function ReportView({
         </div>
         <div className="tile tile-high">
           <dt>High</dt>
-          <dd className="tile-value report-high">{tileOf('high')}</dd>
+          <dd className="tile-value report-high">{countOf(report, 'high')}</dd>
         </div>
         <div className="tile tile-medium">
           <dt>Medium</dt>
-          <dd className="tile-value report-medium">{tileOf('medium')}</dd>
+          <dd className="tile-value report-medium">{countOf(report, 'medium')}</dd>
         </div>
+        {/* Only when there is one: a policy may rate a rule low (the relaxed
+            sample does), and the tiles must still add up to the deviations. */}
+        {low > 0 && (
+          <div className="tile tile-low">
+            <dt>Low</dt>
+            <dd className="tile-value report-low">{low}</dd>
+          </div>
+        )}
       </dl>
 
       {/* The sentence names checks that could not run too, so a "0" tile is

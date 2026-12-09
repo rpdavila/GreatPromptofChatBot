@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { UnreadableCounts } from '../../src/shared/report'
 import {
   askedPeriodOf,
+  countOf,
   findingsOf,
   findingTitle,
   periodOf,
   readableOf,
   runAtOf,
-  severitiesOf,
   warningsPointerOf,
 } from '../../src/ui/report-summary'
 import type { AuditedReport } from '../../src/ui/report-summary'
@@ -169,22 +169,11 @@ describe('a finding card title, in plain language', () => {
   })
 })
 
-describe('the deviations by severity', () => {
-  it('counts each severity, high first, and leaves out the ones with none', () => {
-    const report = reportWith({
-      findings: [
-        { ...findings(1)[0], priority: 'medium' },
-        ...findings(2),
-        { ...findings(1)[0], priority: 'medium' },
-      ],
-    })
-    expect(severitiesOf(report)).toStrictEqual([
-      { priority: 'high', count: 2 },
-      { priority: 'medium', count: 2 },
-    ])
-  })
-
-  it('is empty when nothing was found', () => {
-    expect(severitiesOf(EMPTY)).toStrictEqual([])
+describe('the deviations of one severity', () => {
+  it('counts the findings that carry it, and none when there are none', () => {
+    const report = reportWith({ findings: [{ ...findings(1)[0], priority: 'medium' }, ...findings(2)] })
+    expect(countOf(report, 'high')).toBe(2)
+    expect(countOf(report, 'medium')).toBe(1)
+    expect(countOf(report, 'low')).toBe(0)
   })
 })

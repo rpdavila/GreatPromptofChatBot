@@ -118,6 +118,7 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
 .tile { border: 1px solid var(--line); border-top: 4px solid #8a9bb0; border-radius: .4rem; padding: .75rem 1rem; }
 .tile-high { border-top-color: var(--high); }
 .tile-medium { border-top-color: var(--medium); }
+.tile-low { border-top-color: var(--low); }
 .tile dd { margin: 0; }
 .tile-value { font-size: 2rem; font-weight: 700; line-height: 1.2; }
 .tile-note { color: var(--muted); font-size: .85rem; }
@@ -181,11 +182,13 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
   .topbar, .audit-form, .panel > .aside, .print-button { display: none; }
   :root, body, .shell { background: #fff; min-height: 0; }
   .report-meta { grid-template-columns: repeat(2, 1fr); }
-  .summary-tiles { grid-template-columns: repeat(4, 1fr); }
+  .summary-tiles { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+  .findings th:nth-child(2) { width: 5.5rem; }
+  .findings th:nth-child(3) { width: 26%; }
   .panel { padding: 0; }
   .report { border: 0; padding: 0; margin: 0; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .findings tr, .notice, .tile { break-inside: avoid; }
+  .findings tr, .notice, .tile, .data-limitations { break-inside: avoid; }
   .sign-off { display: block; margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1.25rem; break-inside: avoid; }
   .sign-off p { margin: 0 0 1.1rem; }
 }
