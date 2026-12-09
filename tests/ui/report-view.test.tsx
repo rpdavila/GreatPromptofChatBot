@@ -23,16 +23,20 @@ function render(report: Report): string {
 }
 
 describe('ReportView', () => {
-  it('shows every warning, in order, directly under the headline and before the scope notice', () => {
+  // The order asked for: title, scope note, count, then the warnings that
+  // qualify the count, so "No deviation found" is never read alone.
+  it('shows every warning, in order, directly after the count and after the scope notice', () => {
     const html = render({ ...REPORT, warnings: ['First warning.', 'Second <warning>.'] })
+    const scope = html.indexOf('notice-scope')
     const headline = html.indexOf('No deviation found')
     const first = html.indexOf('First warning.')
     const second = html.indexOf('Second &lt;warning&gt;.')
-    const scope = html.indexOf('notice-scope')
-    expect(headline).toBeGreaterThan(-1)
+    const findings = html.indexOf('class="findings"')
+    expect(scope).toBeGreaterThan(-1)
+    expect(headline).toBeGreaterThan(scope)
     expect(first).toBeGreaterThan(headline)
     expect(second).toBeGreaterThan(first)
-    expect(scope).toBeGreaterThan(second)
+    expect(findings).toBeGreaterThan(second)
     expect(html).toContain('aria-label="Warnings"')
   })
 

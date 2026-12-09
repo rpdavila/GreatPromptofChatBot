@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { UnreadableCounts } from '../../src/shared/report'
-import { askedPeriodOf, examinedOf, findingsOf, periodOf } from '../../src/ui/report-summary'
+import { askedPeriodOf, examinedOf, findingsOf, findingTitle, periodOf, severitiesOf } from '../../src/ui/report-summary'
 import type { AuditedReport } from '../../src/ui/report-summary'
 
 const NONE_UNREADABLE: UnreadableCounts = { broken_json: 0, unsupported_version: 0, missing_or_wrong_field: 0, unexpected_field: 0 }
@@ -120,5 +120,47 @@ describe('how many deviations', () => {
     for (const forbidden of ['compliant', 'illegal', 'approved']) {
       expect(said).not.toContain(forbidden)
     }
+  })
+})
+
+describe('a finding card title, in plain language', () => {
+  const finding = (rule: AuditedReport['findings'][number]['rule'], value: string) =>
+    ({ rule, value, priority: 'high', seen: 'seen', recommendation: 'do' }) as const
+
+  it.each([
+    ['approved_destinations', '[shop-ai.openai.azure.com]', 'Gateway sent requests to a destination the policy does not list'],
+    ['allowed_deployment_types', '[data_zone_eu, regional]', 'AI deployment of a type the policy does not allow'],
+    ['max_log_retention_days', '90', 'Event log kept longer than the policy allows'],
+    ['never_send', '[iban]', 'Sensitive data sent to the AI: IBAN'],
+    ['never_send', '[card_number]', 'Sensitive data sent to the AI: Card number'],
+    ['never_send', '[email]', 'Sensitive data sent to the AI: Email address'],
+  ] as const)('titles %s %s as "%s"', (rule, value, title) => {
+    expect(findingTitle(finding(rule, value))).toBe(title)
+  })
+
+  // A custom category is the company's own name, from its own policy file.
+  it('names a custom category as the policy does', () => {
+    expect(findingTitle(finding('never_send', '[customer_no]'))).toBe('Sensitive data sent to the AI: customer_no')
+    expect(findingTitle(finding('never_send', '[toString]'))).toBe('Sensitive data sent to the AI: toString')
+  })
+})
+
+describe('the deviations by severity', () => {
+  it('counts each severity, high first, and leaves out the ones with none', () => {
+    const report = reportWith({
+      findings: [
+        { ...findings(1)[0], priority: 'medium' },
+        ...findings(2),
+        { ...findings(1)[0], priority: 'medium' },
+      ],
+    })
+    expect(severitiesOf(report)).toStrictEqual([
+      { priority: 'high', count: 2 },
+      { priority: 'medium', count: 2 },
+    ])
+  })
+
+  it('is empty when nothing was found', () => {
+    expect(severitiesOf(EMPTY)).toStrictEqual([])
   })
 })
