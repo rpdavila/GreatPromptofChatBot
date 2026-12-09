@@ -4,7 +4,7 @@ import type { ApiError, ApiErrorCode, AuditRequest, ChatRequest, Gateway } from 
 // a path and a raw body and returns a status and a JSON body. It knows no web
 // framework, so the dev server (vite.config.ts) and the App Service process
 // ADR-0004 describes serve exactly the same routes. Which Gateway answers is
-// the caller's choice: today the stand-in, later part B.
+// the caller's choice: src/server/server-gateway.ts builds the server's.
 
 export type ApiReply = { status: number; body: unknown }
 

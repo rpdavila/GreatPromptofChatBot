@@ -10,8 +10,9 @@ const TABS: { name: TabName; label: string }[] = [
   { name: 'auditor', label: 'Auditor' },
 ]
 
-// The front end holds a Gateway and never knows which one: today the stand-in
-// that answers from the example files, later the real endpoints (ADR-0002).
+// The front end holds a Gateway and never knows which one: in the app the HTTP
+// client of src/ui/http-gateway.ts, which reaches whatever Gateway the server
+// holds (ADR-0002).
 export function App({ gateway }: { gateway: Gateway }) {
   const [tab, setTab] = useState<TabName>('chat')
 

@@ -139,8 +139,9 @@ chat: to log in, and on Windows to install what is missing.
 5. **The app runs here.** Start `npm run dev` in the background, check that
    http://127.0.0.1:4173 answers (`curl -s -o /dev/null -w '%{http_code}\n'
    http://127.0.0.1:4173` prints 200) and ask them to open that address in their
-   browser. It shows the chat and auditor tabs, answered by the stand-in
-   gateway. Then stop the server.
+   browser. It shows the chat tab, still answered by the stand-in, and the
+   auditor tab, answered by part B's audit over a local copy of the example
+   events. Then stop the server.
 6. **The person logs in once per tool**, typing their own credentials into the
    tool's prompt: Codex (`codex login`), Claude Code, and GitHub
    (`gh auth login`) only for a project on GitHub.

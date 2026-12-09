@@ -33,15 +33,32 @@ function findings(n: number): AuditedReport['findings'] {
 }
 
 describe('the period a report says it covers', () => {
-  it('shows the dates without the time, because the period is whole days', () => {
-    expect(periodOf(EMPTY)).toBe('2026-11-01 to 2026-12-03')
+  it('shows the last day audited, because the end of a period is not included', () => {
+    expect(periodOf(EMPTY)).toBe('2026-11-01 to 2026-12-02')
+  })
+
+  it('crosses a month and a year back to the last day audited', () => {
+    expect(periodOf(reportWith({ period: { from: '2026-12-01T00:00:00Z', to: '2027-01-01T00:00:00Z' } }))).toBe(
+      '2026-12-01 to 2026-12-31',
+    )
+    expect(periodOf(reportWith({ period: { from: '2028-02-01T00:00:00Z', to: '2028-03-01T00:00:00.000Z' } }))).toBe(
+      '2028-02-01 to 2028-02-29',
+    )
+  })
+
+  it('shows the end day itself when the period ends later in that day, since part of it was audited', () => {
+    // No gateway sends such an end today; the rule that handles midnight
+    // handles it with no case of its own.
+    expect(periodOf(reportWith({ period: { from: '2026-11-01T00:00:00Z', to: '2026-12-03T12:00:00Z' } }))).toBe(
+      '2026-11-01 to 2026-12-03',
+    )
   })
 
   it('shows the report period and not the one that was asked for', () => {
-    // The stand-in ignores the request and answers with a fixed period, so a
+    // A gateway may answer for another period, as the stand-in does, so a
     // screen that echoed its own input would claim an audit it did not get.
     const answered = reportWith({ period: { from: '2026-01-05T00:00:00Z', to: '2026-01-06T00:00:00Z' } })
-    expect(periodOf(answered)).toBe('2026-01-05 to 2026-01-06')
+    expect(periodOf(answered)).toBe('2026-01-05 to 2026-01-05')
   })
 })
 
@@ -52,7 +69,7 @@ describe('the period asked for, next to the one answered', () => {
 
   it('names both when they differ', () => {
     const asked = { from: '2026-11-05T00:00:00Z', to: '2026-11-20T00:00:00Z' }
-    expect(askedPeriodOf(EMPTY, asked)).toBe('You asked for 2026-11-05 to 2026-11-20. This report covers 2026-11-01 to 2026-12-03.')
+    expect(askedPeriodOf(EMPTY, asked)).toBe('You asked for 2026-11-05 to 2026-11-19. This report covers 2026-11-01 to 2026-12-02.')
   })
 })
 

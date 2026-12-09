@@ -4,10 +4,12 @@ import couldNotRunExample from '../../samples/report.could-not-run.example.json'
 import relaxedExample from '../../samples/report.relaxed.example.json'
 import strictExample from '../../samples/report.strict.example.json'
 
-// A gateway that answers from the example files, so the front end can be built
-// and shown before the real gateway and auditor exist (ADR-0002, Step 0). Part
-// B replaces it with the real implementation behind the same `Gateway` type;
-// nothing in the front end changes when it does.
+// A gateway that answers from the example files, so the front end could be
+// built and shown before the real gateway and auditor existed (ADR-0002, Step
+// 0). Part B's audit has replaced its audit on the server
+// (src/server/server-gateway.ts); its chat is still served until part B's
+// chat exists, and its audit is kept only for tests (contract.test.ts,
+// api-routes.test.ts).
 //
 // The three casts are held by tests/shared/contract.test.ts, which checks each
 // example file against the Report type field by field.
@@ -16,9 +18,9 @@ const REPORTS: Record<PolicyName, Report> = {
   relaxed: relaxedExample as Report,
 }
 
-// The third example comes from another event log, over its own period. Asking
-// for exactly that period is how the screen shows a report with checks that
-// could not run. It has no findings, so it reads the same under either policy.
+// The third example comes from another event log, over its own period, and is
+// answered for exactly that period. It has no findings, so it reads the same
+// under either policy.
 const COULD_NOT_RUN = couldNotRunExample as Extract<Report, { status: 'audited' }>
 
 export function createStandInGateway(): Gateway {

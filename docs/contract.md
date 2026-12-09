@@ -14,10 +14,10 @@ One folder per part, plus one for the shapes they share.
 |---|---|---|
 | `src/shared/` | Step 0 | `event.ts`, `policy.ts`, `report.ts`, `api.ts`, `azure-settings.ts`, `time.ts`. The shapes, the lists their types are read off, one constant, and the one timestamp rule two parts apply. |
 | `src/ui/` | A, front end | The chat tab, the auditor tab with the policy picker, the report display. |
-| `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `stand-in.ts`. |
+| `src/gateway/` | B | The chat endpoint, the detectors, writing events, forwarding to the model. Today: `audit.ts` with its event store and settings source; the chat is still `stand-in.ts`. |
 | `src/auditor/` | C | Policy loader, event reader, the four checks, building the report. |
 | `src/settings/` | D | Reading the Azure deployment and storage settings. |
-| `src/server/` | no owner yet | The two endpoints over HTTP, `api-routes.ts`, for whichever `Gateway` the server holds. |
+| `src/server/` | no owner yet | The two endpoints over HTTP, `api-routes.ts`, for whichever `Gateway` the server holds, and `server-gateway.ts`, which builds that `Gateway` from the parts and the environment. |
 
 A part reads `src/shared/` and its own folder. It does not reach into another
 part's folder: that is what the `Gateway` type below is for.
@@ -29,7 +29,7 @@ part's folder: that is what the `Gateway` type below is for.
 | `Event` | `src/shared/event.ts` | `samples/events.example.jsonl` |
 | `Policy` | `src/shared/policy.ts` | `samples/policy.strict.yaml`, `samples/policy.relaxed.yaml` |
 | `Finding`, `CheckResult`, `Report` | `src/shared/report.ts` | `samples/report.strict.example.json`, `samples/report.relaxed.example.json`, `samples/report.could-not-run.example.json` |
-| The endpoints | `src/shared/api.ts` | none; the stand-in answers with the three example reports above |
+| The endpoints | `src/shared/api.ts` | none; part B's audit gives the strict and relaxed example reports above from the example log and the observed fake Azure settings |
 | `AzureSettings`, `DeploymentFact`, `RetentionFact`, `SettingRead` | `src/shared/azure-settings.ts` | none; part D reads them from Azure (`src/settings/azure-settings.ts`) |
 
 `AzureSettings` is what part D returns and part C judges: the facts behind
@@ -48,11 +48,12 @@ events under the two policies, which is the demo
 `docs/project-brief.md` asks for: a different report with no code change.
 The third file is the degraded case the brief insists on: lines that could not
 be read, and checks that could not run. There is no policy name for "the day
-the role assignment was wrong", so the stand-in serves it by its own period
-instead: an audit asked for exactly 2026-12-01 to 2026-12-02, under either
-policy, gets this file. It has no findings, so it reads the same under both.
-That way the degraded display can be seen in the app before anything can
-produce it for real.
+the role assignment was wrong": it is a server started over
+`samples/events.invalid.example.jsonl` with `AZURE_SETTINGS=unreadable`,
+asked for 2026-12-01T00:00:00Z to 2026-12-02T00:00:00Z: on the form, From
+and To both 2026-12-01. The browser tests start one on port 4174
+(`playwright.config.ts`). Its reasons are the fake's own sentences; the example
+file's are part D's, read when Azure answered 403.
 
 A `Report` is one of two kinds, told apart by `status`. An `audited` report
 is the one above; it names every check that ran in `checks_run`, with or
@@ -98,6 +99,8 @@ request carries no staff ID: see decision 3.
 
 `policy` is one of two names, not a file name, so the caller never chooses a
 path. The period is ISO 8601 in UTC with a trailing Z, as in the event log.
+`from` is included and `to` is not, so `from` must be before `to`: one day is
+`2026-12-01T00:00:00Z` to `2026-12-02T00:00:00Z`.
 
 ### What an error looks like
 
@@ -109,7 +112,7 @@ Both endpoints answer a failure with the same body, `ApiError`:
 
 | `code` | HTTP status | When |
 |---|---|---|
-| `bad_request` | 400 | The request is wrong: an unknown policy, a period that is not a date, an empty message. |
+| `bad_request` | 400 | The request is wrong: an unknown policy, a period that is not a date or does not start before it ends, an empty message. |
 | `upstream_unavailable` | 502 | Something this app depends on did not answer: the model, Blob Storage. |
 | `internal_error` | 500 | A fault in this app. |
 
@@ -175,8 +178,9 @@ implementation it has, so part A is built and shown before parts B and C
 exist, and part B replaces the stand-in without the front end changing. The
 page holds `src/ui/http-gateway.ts`, which POSTs to the two endpoints;
 `npm run dev` and `npm run preview` answer them through
-`src/server/api-routes.ts` with the stand-in behind it (`vite.config.ts`), so
-the HTTP leg is already the real one. This
+`src/server/api-routes.ts` (`vite.config.ts`), so the HTTP leg is already the
+real one. Behind it, `src/server/server-gateway.ts` holds part B's audit and,
+until part B's chat exists, the stand-in's chat. This
 is the same shape ADR-0004 chose for the model client: one narrow interface,
 a real implementation and a fake, with the tests on the fake.
 
