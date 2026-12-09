@@ -19,24 +19,28 @@ const REPORT: Report = {
 }
 
 function render(report: Report): string {
-  return renderToStaticMarkup(<ReportView report={report} policy="strict" headingRef={null} />)
+  return renderToStaticMarkup(<ReportView report={report} policy="strict" runAt={new Date('2026-12-09T11:49:00Z')} headingRef={null} />)
 }
 
 describe('ReportView', () => {
-  // The order asked for: title, scope note, count, then the warnings that
-  // qualify the count, so "No deviation found" is never read alone.
-  it('shows every warning, in order, directly after the count and after the scope notice', () => {
+  // A pointer next to the numbers, so a "No deviation found" is never read
+  // alone, and the warnings themselves under Data limitations, after the
+  // findings.
+  it('points to the warnings next to the count and lists them all, in order, under Data limitations', () => {
     const html = render({ ...REPORT, warnings: ['First warning.', 'Second <warning>.'] })
-    const scope = html.indexOf('notice-scope')
     const headline = html.indexOf('No deviation found')
+    const pointer = html.indexOf('2 warnings affect this result:')
+    const scope = html.indexOf('notice-scope')
+    const limitations = html.indexOf('id="data-limitations"')
     const first = html.indexOf('First warning.')
     const second = html.indexOf('Second &lt;warning&gt;.')
-    const findings = html.indexOf('class="findings"')
-    expect(scope).toBeGreaterThan(-1)
-    expect(headline).toBeGreaterThan(scope)
-    expect(first).toBeGreaterThan(headline)
+    expect(headline).toBeGreaterThan(-1)
+    expect(pointer).toBeGreaterThan(headline)
+    expect(scope).toBeGreaterThan(pointer)
+    expect(limitations).toBeGreaterThan(scope)
+    expect(first).toBeGreaterThan(limitations)
     expect(second).toBeGreaterThan(first)
-    expect(findings).toBeGreaterThan(second)
+    expect(html).toContain('href="#data-limitations"')
     expect(html).toContain('aria-label="Warnings"')
   })
 
@@ -46,7 +50,19 @@ describe('ReportView', () => {
     expect(html).toContain('<strong>Warning:</strong> Second warning.')
   })
 
-  it('shows no warning list when there is nothing to warn of', () => {
-    expect(render(REPORT)).not.toContain('aria-label="Warnings"')
+  it('shows no warning list and no pointer when there is nothing to warn of', () => {
+    const html = render(REPORT)
+    expect(html).not.toContain('aria-label="Warnings"')
+    expect(html).not.toContain('warnings-pointer')
+  })
+
+  it('shows the time it was run, and the scope statement again under Data limitations', () => {
+    const html = render(REPORT)
+    expect(html).toContain('2026-12-09 11:49 UTC')
+    expect(html.indexOf('limitations-scope')).toBeGreaterThan(html.indexOf('id="data-limitations"'))
+  })
+
+  it('has no findings table when nothing was found', () => {
+    expect(render(REPORT)).not.toContain('<table')
   })
 })

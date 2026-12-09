@@ -38,13 +38,20 @@ export function askedPeriodOf(report: AuditedReport, asked: AuditedReport['perio
   return `You asked for ${days(asked)}. This report covers ${periodOf(report)}.`
 }
 
-// The reader counts unreadable lines per reason; the headline needs only the
+// The reader counts unreadable lines per reason; the summary needs only the
 // total, and a total above zero is never hidden.
-export function examinedOf(report: AuditedReport): string {
-  const requests = count(report.events_examined, 'request', 'requests')
+export function readableOf(report: AuditedReport): string {
   const unreadable = Object.values(report.unreadable_events).reduce((sum, n) => sum + n, 0)
-  if (unreadable === 0) return `${requests} examined, every line readable`
-  return `${requests} examined, ${count(unreadable, 'line', 'lines')} in the event log could not be read`
+  if (unreadable === 0) return 'Every line readable'
+  return `${count(unreadable, 'line', 'lines')} in the event log could not be read`
+}
+
+// The warnings sit under Data limitations, below the findings; this line keeps
+// them next to the numbers they qualify, so a "0" is never read alone.
+export function warningsPointerOf(report: AuditedReport): string | null {
+  const n = report.warnings.length
+  if (n === 0) return null
+  return `${n === 1 ? '1 warning affects' : `${n} warnings affect`} this result:`
 }
 
 // "No deviation found" and not "compliant": docs/project-brief.md puts the
@@ -87,4 +94,10 @@ export function severitiesOf(report: AuditedReport): { priority: Priority; count
     priority,
     count: report.findings.filter((finding) => finding.priority === priority).length,
   })).filter(({ count }) => count > 0)
+}
+
+// When the report was shown, by the browser's clock, to the minute, in UTC like
+// the period above it.
+export function runAtOf(time: Date): string {
+  return `${time.toISOString().slice(0, 16).replace('T', ' ')} UTC`
 }

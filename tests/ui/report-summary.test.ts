@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { UnreadableCounts } from '../../src/shared/report'
-import { askedPeriodOf, examinedOf, findingsOf, findingTitle, periodOf, severitiesOf } from '../../src/ui/report-summary'
+import {
+  askedPeriodOf,
+  findingsOf,
+  findingTitle,
+  periodOf,
+  readableOf,
+  runAtOf,
+  severitiesOf,
+  warningsPointerOf,
+} from '../../src/ui/report-summary'
 import type { AuditedReport } from '../../src/ui/report-summary'
 
 const NONE_UNREADABLE: UnreadableCounts = { broken_json: 0, unsupported_version: 0, missing_or_wrong_field: 0, unexpected_field: 0 }
@@ -77,23 +86,38 @@ describe('the period asked for, next to the one answered', () => {
   })
 })
 
-describe('what was examined', () => {
+describe('whether every line of the event log could be read', () => {
   it.each([
-    [0, 0, '0 requests examined, every line readable'],
-    [1, 0, '1 request examined, every line readable'],
-    [7, 0, '7 requests examined, every line readable'],
-    [1, 1, '1 request examined, 1 line in the event log could not be read'],
-    [1, 2, '1 request examined, 2 lines in the event log could not be read'],
-  ])('counts %i events and %i unreadable lines', (events, unreadable, expected) => {
+    [0, 'Every line readable'],
+    [1, '1 line in the event log could not be read'],
+    [2, '2 lines in the event log could not be read'],
+  ])('with %i unreadable lines', (unreadable, expected) => {
     const counts = { ...NONE_UNREADABLE, broken_json: unreadable }
-    expect(examinedOf(reportWith({ events_examined: events, unreadable_events: counts }))).toBe(expected)
+    expect(readableOf(reportWith({ events_examined: 1, unreadable_events: counts }))).toBe(expected)
   })
 
   it('adds the unreadable lines up across every reason', () => {
     const counts: UnreadableCounts = { broken_json: 1, unsupported_version: 2, missing_or_wrong_field: 3, unexpected_field: 4 }
-    expect(examinedOf(reportWith({ events_examined: 1, unreadable_events: counts }))).toBe(
-      '1 request examined, 10 lines in the event log could not be read',
+    expect(readableOf(reportWith({ events_examined: 1, unreadable_events: counts }))).toBe(
+      '10 lines in the event log could not be read',
     )
+  })
+})
+
+describe('the line that points to the warnings', () => {
+  it('is absent when there is no warning', () => {
+    expect(warningsPointerOf(EMPTY)).toBeNull()
+  })
+
+  it('counts the warnings', () => {
+    expect(warningsPointerOf(reportWith({ warnings: ['a'] }))).toBe('1 warning affects this result:')
+    expect(warningsPointerOf(reportWith({ warnings: ['a', 'b'] }))).toBe('2 warnings affect this result:')
+  })
+})
+
+describe('when the report was run', () => {
+  it('is the given time in UTC, to the minute', () => {
+    expect(runAtOf(new Date('2026-12-09T11:49:59.900Z'))).toBe('2026-12-09 11:49 UTC')
   })
 })
 

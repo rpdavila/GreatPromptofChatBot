@@ -1,14 +1,16 @@
 import type { Report } from '../shared/report'
 import { LEGAL_ASSESSMENT_NOTICE, UNSEEN_TRAFFIC_NOTICE } from '../shared/report'
-import { examinedOf, findingsOf, findingTitle, periodOf, severitiesOf } from './report-summary'
+import { findingsOf, findingTitle, periodOf, readableOf, runAtOf, severitiesOf, warningsPointerOf } from './report-summary'
 
 export function ReportView({
   report,
   policy,
+  runAt,
   headingRef,
 }: {
   report: Report
   policy: string
+  runAt: Date
   headingRef: React.Ref<HTMLHeadingElement>
 }) {
   // No audit happened, so there is no period, count or finding to show: only
@@ -33,6 +35,11 @@ export function ReportView({
       </article>
     )
   }
+
+  const severities = severitiesOf(report)
+  const tileOf = (priority: 'high' | 'medium') => severities.find((s) => s.priority === priority)?.count ?? 0
+  const pointer = warningsPointerOf(report)
+  const notRun = report.checks_that_could_not_run
 
   return (
     <article className="report" aria-label="Audit report">
@@ -61,11 +68,40 @@ export function ReportView({
             <dd className="report-period">{periodOf(report)}</dd>
           </div>
           <div>
-            <dt>Examined</dt>
-            <dd className="report-examined">{examinedOf(report)}</dd>
+            <dt>Run at (UTC)</dt>
+            <dd className="report-run-at">{runAtOf(runAt)}</dd>
           </div>
         </dl>
       </header>
+
+      <dl className="summary-tiles" aria-label="Summary">
+        <div className="tile">
+          <dt>Requests examined</dt>
+          <dd className="tile-value report-examined">{report.events_examined}</dd>
+          <dd className="tile-note report-readable">{readableOf(report)}</dd>
+        </div>
+        <div className="tile">
+          <dt>Deviations</dt>
+          <dd className="tile-value report-deviations">{report.findings.length}</dd>
+        </div>
+        <div className="tile tile-high">
+          <dt>High</dt>
+          <dd className="tile-value report-high">{tileOf('high')}</dd>
+        </div>
+        <div className="tile tile-medium">
+          <dt>Medium</dt>
+          <dd className="tile-value report-medium">{tileOf('medium')}</dd>
+        </div>
+      </dl>
+
+      {/* The sentence names checks that could not run too, so a "0" tile is
+          not read as "everything was checked and passed". */}
+      <p className="report-count">{findingsOf(report)}</p>
+      {pointer !== null && (
+        <p className="notice notice-warning warnings-pointer">
+          <strong>Warning:</strong> {pointer} <a href="#data-limitations">see Data limitations</a>.
+        </p>
+      )}
 
       {/* Every report carries it, findings or none, so a short report is not
           read as "we looked everywhere". */}
@@ -74,74 +110,80 @@ export function ReportView({
       {/* Evidence for someone else to judge, not a verdict, so it is calm. */}
       {report.findings.length > 0 && <p className="notice notice-legal">{LEGAL_ASSESSMENT_NOTICE}</p>}
 
-      <div className="report-summary">
-        <p className="report-count">{findingsOf(report)}</p>
-        {report.findings.length > 0 && (
-          <ul className="severity-counts" aria-label="Deviations by severity">
-            {severitiesOf(report).map(({ priority, count }) => (
-              <li key={priority} className={`priority priority-${priority}`}>
-                {count} {priority}
+      {/* Every finding, already sorted high before medium before low by
+          whoever built the report; the screen does not sort or select. */}
+      {report.findings.length > 0 && (
+        <table className="findings" aria-label="Findings">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Finding</th>
+              <th scope="col">What we saw</th>
+              <th scope="col">Recommended</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.findings.map((finding, index) => (
+              <tr key={`${finding.rule}-${finding.value}`} className="finding">
+                <td className="finding-number" data-label="#">
+                  {index + 1}
+                </td>
+                <td data-label="Severity">
+                  <span className={`priority priority-${finding.priority}`}>{finding.priority}</span>
+                </td>
+                <td data-label="Finding">
+                  <h3 className="finding-title">{findingTitle(finding)}</h3>
+                  <code className="finding-rule">
+                    {finding.rule}: {finding.value}
+                  </code>
+                </td>
+                <td className="finding-seen" data-label="What we saw">
+                  {finding.seen}
+                </td>
+                <td className="finding-recommended" data-label="Recommended">
+                  {finding.recommendation}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <section className="data-limitations" id="data-limitations" aria-labelledby="data-limitations-heading">
+        <h3 id="data-limitations-heading">Data limitations</h3>
+        {report.warnings.length > 0 && (
+          <ul className="report-warnings" aria-label="Warnings">
+            {report.warnings.map((warning) => (
+              <li key={warning} className="notice notice-warning">
+                {/* A visible word, so a warning does not depend on colour or on
+                    a screen reader announcing the list's label. */}
+                <strong>Warning:</strong> {warning}
               </li>
             ))}
           </ul>
         )}
+        {notRun.length > 0 && (
+          <section className="could-not-run" aria-label="Checks that could not run">
+            <h4>Checks that could not run</h4>
+            <ul>
+              {notRun.map((check) => (
+                <li key={check.rule}>
+                  <code>{check.rule}</code>: {check.reason}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <p className="limitations-scope">{UNSEEN_TRAFFIC_NOTICE}</p>
+      </section>
+
+      {/* Paper only: blank lines for whoever signs the printout. */}
+      <div className="sign-off">
+        <p>Reviewed by: ______________________________</p>
+        <p>Date: ____________________</p>
+        <p>Legal assessment: &#9744; completed</p>
       </div>
-
-      {/* Directly under the count, so a "No deviation found" over a period
-          with no readable events, or under an empty rule list, is never read
-          as a clean result. */}
-      {report.warnings.length > 0 && (
-        <ul className="report-warnings" aria-label="Warnings">
-          {report.warnings.map((warning) => (
-            <li key={warning} className="notice notice-warning">
-              {/* A visible word, so a warning does not depend on colour or on
-                  a screen reader announcing the list's label. */}
-              <strong>Warning:</strong> {warning}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {/* Every finding, already sorted high before medium before low by
-          whoever built the report; the screen does not sort or select. */}
-      <ol className="findings">
-        {report.findings.map((finding) => (
-          <li key={`${finding.rule}-${finding.value}`} className="finding">
-            <div className="finding-head">
-              <h3 className="finding-title">{findingTitle(finding)}</h3>
-              <span className={`priority priority-${finding.priority}`}>{finding.priority}</span>
-            </div>
-            <p className="finding-rule">
-              <code>
-                {finding.rule}: {finding.value}
-              </code>
-            </p>
-            <dl className="finding-body">
-              <div>
-                <dt>Seen</dt>
-                <dd>{finding.seen}</dd>
-              </div>
-              <div>
-                <dt>Recommended</dt>
-                <dd>{finding.recommendation}</dd>
-              </div>
-            </dl>
-          </li>
-        ))}
-      </ol>
-
-      {report.checks_that_could_not_run.length > 0 && (
-        <section className="could-not-run" aria-label="Checks that could not run">
-          <h3>Checks that could not run</h3>
-          <ul>
-            {report.checks_that_could_not_run.map((check) => (
-              <li key={check.rule}>
-                <code>{check.rule}</code>: {check.reason}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </article>
   )
 }

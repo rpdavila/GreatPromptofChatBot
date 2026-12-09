@@ -110,7 +110,8 @@ test('shows the strict report with its findings, both notices and the priorities
   await expect(report.getByRole('heading', { level: 2, name: 'AI Data-Flow Audit Report' })).toBeVisible()
   await expect(report.locator('.report-company')).toHaveText('Musterhandel GmbH (fictional)')
   await expect(report.locator('.report-period')).toHaveText('2026-11-01 to 2026-12-02')
-  await expect(report.locator('.report-examined')).toHaveText('7 requests examined, every line readable')
+  await expect(report.locator('.report-examined')).toHaveText('7')
+  await expect(report.locator('.report-readable')).toHaveText('Every line readable')
   await expect(report.locator('.report-count')).toHaveText('8 deviations found')
 
   await expect(report.locator('.notice-legal')).toHaveText('Technical deviation confirmed. Legal assessment required.')
@@ -130,12 +131,12 @@ test('the same events under the relaxed policy give a different report, with no 
   const report = page.getByRole('article', { name: 'Audit report' })
   await expect(report.locator('.report-count')).toHaveText('8 deviations found')
 
-  await page.getByRole('radio', { name: 'Relaxed' }).check()
+  await page.getByLabel('Policy').selectOption('relaxed')
   await page.getByRole('button', { name: 'Run the audit' }).click()
 
   await expect(report.locator('.report-count')).toHaveText('3 deviations found')
   // Same events, same period: only the policy moved.
-  await expect(report.locator('.report-examined')).toContainText('7 requests examined')
+  await expect(report.locator('.report-examined')).toHaveText('7')
   await expect(report).not.toContainText('allowed_deployment_types')
   await expect(report).not.toContainText('max_log_retention_days')
   // The scope notice is on every report, findings or not.
@@ -208,7 +209,7 @@ test('the report names the policy it was run with, not the one picked since', as
   const report = page.getByRole('article', { name: 'Audit report' })
   await expect(report.locator('.report-policy')).toHaveText('Strict policy')
 
-  await page.getByRole('radio', { name: 'Relaxed' }).check()
+  await page.getByLabel('Policy').selectOption('relaxed')
   await expect(report.locator('.report-policy')).toHaveText('Strict policy')
 
   await page.getByRole('button', { name: 'Run the audit' }).click()

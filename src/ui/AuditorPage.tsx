@@ -6,9 +6,9 @@ import { askedPeriodOf } from './report-summary'
 import type { AuditedReport } from './report-summary'
 import { ReportView } from './ReportView'
 
-const POLICIES: { name: PolicyName; label: string; hint: string }[] = [
-  { name: 'strict', label: 'Strict', hint: 'Five data types must never be sent; 90 days of log retention' },
-  { name: 'relaxed', label: 'Relaxed', hint: 'Only bank and card data; 365 days of log retention' },
+const POLICIES: { name: PolicyName; label: string }[] = [
+  { name: 'strict', label: 'Strict' },
+  { name: 'relaxed', label: 'Relaxed' },
 ]
 
 // The events in samples/events.example.jsonl fall inside this. Both days are
@@ -36,7 +36,14 @@ export function AuditorPage({ gateway }: { gateway: Gateway }) {
   const [running, setRunning] = useState(false)
   // The policy and period sent go with the report they produced. A Report
   // names no policy, and the form may have changed since the run.
-  const [result, setResult] = useState<{ report: Report; asked: AuditedReport['period']; policy: PolicyName } | null>(null)
+  // runAt is the browser's clock when the report arrived, the only time the
+  // page knows: a Report carries no time of its own.
+  const [result, setResult] = useState<{
+    report: Report
+    asked: AuditedReport['period']
+    policy: PolicyName
+    runAt: Date
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const reportHeading = useRef<HTMLHeadingElement>(null)
 
@@ -54,7 +61,7 @@ export function AuditorPage({ gateway }: { gateway: Gateway }) {
     const response = await callGateway(() => gateway.audit({ policy, ...asked }))
     setRunning(false)
     if (response.ok) {
-      setResult({ report: response.report, asked, policy })
+      setResult({ report: response.report, asked, policy, runAt: new Date() })
       return
     }
     // The old report goes with the failed run: leaving it on screen next to an
@@ -67,40 +74,31 @@ export function AuditorPage({ gateway }: { gateway: Gateway }) {
 
   return (
     <main className="shell">
-      <header className="hero">
+      <header className="topbar">
         <h1>Data-Flow Auditor</h1>
-        <p>What staff sent to the company AI, measured against the company's own policy.</p>
+        {/* Only the company a report names: before a run the page knows none. */}
+        {result?.report.status === 'audited' && <p className="topbar-company">{result.report.company}</p>}
       </header>
       <section className="panel">
         <form className="audit-form" onSubmit={run}>
-          <fieldset>
-            <legend>Policy</legend>
-            {POLICIES.map((choice) => (
-              <label key={choice.name} className="policy-choice">
-                <input
-                  type="radio"
-                  name="policy"
-                  value={choice.name}
-                  checked={policy === choice.name}
-                  onChange={() => setPolicy(choice.name)}
-                />
-                <span className="policy-label">{choice.label}</span>
-                <span className="policy-hint">{choice.hint}</span>
-              </label>
-            ))}
-          </fieldset>
-
-          <div className="period">
-            <label>
-              From (UTC)
-              <input type="date" required max={to} value={from} onChange={(event) => setFrom(event.target.value)} />
-            </label>
-            <label>
-              To (UTC)
-              <input type="date" required min={from} max={LAST_TO} value={to} onChange={(event) => setTo(event.target.value)} />
-            </label>
-          </div>
-
+          <label>
+            From (UTC)
+            <input type="date" required max={to} value={from} onChange={(event) => setFrom(event.target.value)} />
+          </label>
+          <label>
+            To (UTC)
+            <input type="date" required min={from} max={LAST_TO} value={to} onChange={(event) => setTo(event.target.value)} />
+          </label>
+          <label>
+            Policy
+            <select value={policy} onChange={(event) => setPolicy(event.target.value as PolicyName)}>
+              {POLICIES.map((choice) => (
+                <option key={choice.name} value={choice.name}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="submit" disabled={running}>
             {running ? 'Running...' : 'Run the audit'}
           </button>
@@ -125,6 +123,7 @@ export function AuditorPage({ gateway }: { gateway: Gateway }) {
             <ReportView
               report={result.report}
               policy={POLICIES.find((choice) => choice.name === result.policy)?.label ?? result.policy}
+              runAt={result.runAt}
               headingRef={reportHeading}
             />
           </>
