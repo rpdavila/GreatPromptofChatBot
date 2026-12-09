@@ -9,15 +9,16 @@ it. `docs/project-brief.md` is the brief, `docs/formats.md` defines the
 
 **What runs today:** the front end, talking over HTTP to `/api/chat` and
 `/api/audit`; part B, the gateway, whose chat runs the detectors, writes one
-event and forwards the message to a fake model that sends it nowhere, and whose
+event and forwards the message to the Azure OpenAI deployment named by the
+three `AZURE_OPENAI_*` settings, signed in with `az login` (ADR-0010), or to a
+fake model that sends it nowhere when they are not set, and whose
 audit checks the request and calls the report builder; a local event log
 (`data/events.jsonl`, started as a copy of `samples/events.example.jsonl`);
 fake Azure settings chosen by `AZURE_SETTINGS`; a fake staff ID, `DEV_STAFF_ID`,
 refused when `NODE_ENV` is production; the auditor's event reader, policy
 loader, four checks and report builder; and part D's reader for the Azure
-settings, which nothing calls yet. The Azure OpenAI client, the Azure event
-store, reading the real staff ID and the production server are not written
-yet. Around them is the way of working: the rules the
+settings, which nothing calls yet. The Azure event store, reading the real
+staff ID and the production server are not written yet. Around them is the way of working: the rules the
 agent reads, the review passes that check its work, the commands that verify
 every change, and the automation that runs them.
 
@@ -107,7 +108,7 @@ Every tracked file, and why it is there:
 │   ├── gateway/                       - part B
 │   │   ├── chat.ts                    - /api/chat: detects, writes one event, then forwards the message
 │   │   ├── detectors.ts               - IBAN, card number, email and the policies' custom detectors
-│   │   ├── model-client.ts            - where a message is forwarded: a fake model today
+│   │   ├── model-client.ts            - where a message is forwarded: Azure OpenAI, or a fake model
 │   │   ├── audit.ts                   - /api/audit: refuses a bad policy or period, then runs the report builder
 │   │   ├── event-store.ts             - where the event log is kept: today a local file
 │   │   ├── settings-source.ts         - where an audit gets the Azure settings: two fakes today
