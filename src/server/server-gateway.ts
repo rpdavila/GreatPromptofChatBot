@@ -1,3 +1,4 @@
+import { AzureCliCredential } from '@azure/identity'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { loadPolicy } from '../auditor/policy-loader'
@@ -6,7 +7,7 @@ import { createAudit } from '../gateway/audit'
 import { createChat } from '../gateway/chat'
 import { createDetector } from '../gateway/detectors'
 import { createLocalFileStore } from '../gateway/event-store'
-import { createFakeModelClient } from '../gateway/model-client'
+import { createAzureOpenAIClient, createFakeModelClient, MODEL_TIMEOUT_MS, type ModelClient } from '../gateway/model-client'
 import { fixedSettings, OBSERVED_SETTINGS, UNREADABLE_SETTINGS, type SettingsSource } from '../gateway/settings-source'
 import type { Gateway, PolicyName } from '../shared/api'
 import type { CustomDetector } from '../shared/policy'
@@ -21,8 +22,9 @@ import type { CustomDetector } from '../shared/policy'
 //                   the audit judges
 //   DEV_STAFF_ID    the fake staff ID every chat event records; default
 //                   staff-dev. Refused when NODE_ENV is production.
-//
-// The model is always the fake one until the Azure OpenAI client exists.
+//   AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_DEPLOYMENT, AZURE_OPENAI_API_VERSION
+//                   all three: chats go to that deployment, signed in as
+//                   whoever ran az login (ADR-0010). None: the fake model.
 const POLICY_FILES: Record<PolicyName, string> = {
   strict: 'samples/policy.strict.yaml',
   relaxed: 'samples/policy.relaxed.yaml',
@@ -38,7 +40,7 @@ export function createServerGateway(env: Record<string, string | undefined>): Ga
       }),
     ),
     events,
-    model: createFakeModelClient(),
+    model: modelFrom(env),
     staffId: devStaffId(env),
   })
   const audit = createAudit({
@@ -84,6 +86,29 @@ export function customDetectorsOf(policyTexts: Record<PolicyName, string>): Reco
     }
   }
   return union
+}
+
+const MODEL_SETTINGS = ['AZURE_OPENAI_ENDPOINT', 'AZURE_OPENAI_DEPLOYMENT', 'AZURE_OPENAI_API_VERSION'] as const
+
+// Some but not all of them is a mistake, and quietly using the fake would let
+// a demo record fake-model.invalid while the presenter believes it is Azure.
+// The errors name settings, never their values.
+export function modelFrom(env: Record<string, string | undefined>): ModelClient {
+  const missing = MODEL_SETTINGS.filter((name) => !env[name])
+  if (missing.length === MODEL_SETTINGS.length) return createFakeModelClient()
+  if (missing.length > 0) {
+    throw new Error(`Set all of ${MODEL_SETTINGS.join(', ')}, or none for the fake model. Missing: ${missing.join(', ')}.`)
+  }
+  if (!URL.canParse(env.AZURE_OPENAI_ENDPOINT ?? '')) throw new Error('AZURE_OPENAI_ENDPOINT is not a URL.')
+  return createAzureOpenAIClient(
+    {
+      endpoint: env.AZURE_OPENAI_ENDPOINT ?? '',
+      deployment: env.AZURE_OPENAI_DEPLOYMENT ?? '',
+      apiVersion: env.AZURE_OPENAI_API_VERSION ?? '',
+    },
+    // Kills an `az` that hangs; the client's own deadline answers the page.
+    new AzureCliCredential({ processTimeoutInMs: MODEL_TIMEOUT_MS }),
+  )
 }
 
 // A value nobody planned for stops the server at start rather than quietly

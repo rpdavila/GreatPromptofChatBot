@@ -3,7 +3,7 @@ import type { ChatRequest, ChatResponse, Gateway } from '../shared/api'
 import type { Event } from '../shared/event'
 import type { Detect } from './detectors'
 import type { EventStore } from './event-store'
-import type { ModelClient } from './model-client'
+import { ModelDeclined, type ModelClient } from './model-client'
 
 export type ChatDependencies = {
   detect: Detect
@@ -43,7 +43,11 @@ export function createChat(dependencies: ChatDependencies): Gateway['chat'] {
     }
     try {
       return { ok: true, reply: await dependencies.model.send(request.message) }
-    } catch {
+    } catch (error) {
+      // Sending it again would be declined again, so it is not "try again".
+      if (error instanceof ModelDeclined) {
+        return { ok: false, code: 'bad_request', message: 'The AI model declined to answer this message.' }
+      }
       return { ok: false, code: 'upstream_unavailable', message: 'The AI model did not answer. Try again, and tell the team if it keeps happening.' }
     }
   }

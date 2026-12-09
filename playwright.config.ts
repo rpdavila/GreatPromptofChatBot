@@ -13,6 +13,11 @@ function inDevelopment(command: string): string {
   return `node -e "process.env.NODE_ENV = 'development'; child_process.execSync('${command}', { stdio: 'inherit' })"`
 }
 
+// The dev server reads the developer's .env (vite.config.ts), where the Azure
+// OpenAI settings may be. Empty in the environment wins over .env, so every
+// test server uses the fake model and no test message reaches Azure.
+const FAKE_MODEL = { AZURE_OPENAI_ENDPOINT: '', AZURE_OPENAI_DEPLOYMENT: '', AZURE_OPENAI_API_VERSION: '' }
+
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.browser.test.ts',
@@ -35,7 +40,7 @@ export default defineConfig({
       command: `${freshLog('samples/events.example.jsonl', 'data/browser-tests/events.jsonl')} && npm run dev`,
       url: 'http://127.0.0.1:4173',
       reuseExistingServer: false,
-      env: { EVENT_LOG_PATH: 'data/browser-tests/events.jsonl', AZURE_SETTINGS: 'observed' },
+      env: { EVENT_LOG_PATH: 'data/browser-tests/events.jsonl', AZURE_SETTINGS: 'observed', ...FAKE_MODEL },
     },
     // The day Azure could not be read: the invalid example log and fake
     // settings whose two reads failed, for the could-not-run screen
@@ -44,7 +49,7 @@ export default defineConfig({
       command: `${freshLog('samples/events.invalid.example.jsonl', 'data/browser-tests/could-not-run.jsonl')} && npm run dev -- --port 4174 --strictPort`,
       url: 'http://127.0.0.1:4174',
       reuseExistingServer: false,
-      env: { EVENT_LOG_PATH: 'data/browser-tests/could-not-run.jsonl', AZURE_SETTINGS: 'unreadable' },
+      env: { EVENT_LOG_PATH: 'data/browser-tests/could-not-run.jsonl', AZURE_SETTINGS: 'unreadable', ...FAKE_MODEL },
     },
     // The production build, for which address shows which page
     // (tests/ui/pages.browser.test.ts). vite preview sets NODE_ENV to
@@ -55,7 +60,7 @@ export default defineConfig({
       command: `${freshLog('samples/events.example.jsonl', 'data/browser-tests/preview.jsonl')} && npm run build && ${inDevelopment('npx vite preview --port 4175 --strictPort')}`,
       url: 'http://127.0.0.1:4175',
       reuseExistingServer: false,
-      env: { EVENT_LOG_PATH: 'data/browser-tests/preview.jsonl', AZURE_SETTINGS: 'observed' },
+      env: { EVENT_LOG_PATH: 'data/browser-tests/preview.jsonl', AZURE_SETTINGS: 'observed', ...FAKE_MODEL },
     },
   ],
 })

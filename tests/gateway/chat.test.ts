@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createChat, type ChatDependencies } from '../../src/gateway/chat'
 import { createDetector } from '../../src/gateway/detectors'
-import { createFakeModelClient } from '../../src/gateway/model-client'
+import { createFakeModelClient, ModelDeclined } from '../../src/gateway/model-client'
 import type { Event } from '../../src/shared/event'
 import { isUtcTimestamp } from '../../src/shared/time'
 
@@ -89,5 +89,17 @@ describe('the chat endpoint of part B', () => {
     })
     // The event was written before forwarding: the request did pass through.
     expect(written).toHaveLength(1)
+  })
+
+  // Sending it again would be declined again, so it does not say "try again".
+  it('says the model declined a message its content filter refused, and keeps the event', async () => {
+    const model = { destination: 'shop-ai.openai.azure.com', send: () => Promise.reject(new ModelDeclined()) }
+    const { chat, written } = setup({ model })
+    expect(await chat({ message: 'Hello' })).toStrictEqual({
+      ok: false,
+      code: 'bad_request',
+      message: 'The AI model declined to answer this message.',
+    })
+    expect(written.map((event) => event.destination)).toStrictEqual(['shop-ai.openai.azure.com'])
   })
 })

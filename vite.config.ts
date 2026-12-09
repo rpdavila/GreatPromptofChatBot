@@ -1,4 +1,4 @@
-import { defineConfig, type Connect, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import type { Gateway } from './src/shared/api'
 import { handleApi } from './src/server/api-routes'
@@ -23,6 +23,13 @@ function middlewareFor(gateway: Gateway): Connect.NextHandleFunction {
   }
 }
 
+// The untracked .env files (.env, .env.local, .env.[mode]) and the process
+// environment, which wins (Vite's loadEnv). Read here on the server only: the
+// page gets just the VITE_-prefixed names, and none of these has the prefix.
+function serverEnv(mode: string): Record<string, string | undefined> {
+  return loadEnv(mode, process.cwd(), '')
+}
+
 function api(): Plugin {
   return {
     name: 'api',
@@ -31,10 +38,10 @@ function api(): Plugin {
       // vitest's cli-api). The unit tests build their own gateways, so they
       // neither create data/events.jsonl nor stop on the shell's AZURE_SETTINGS.
       if (process.env.VITEST) return
-      server.middlewares.use(middlewareFor(createServerGateway(process.env)))
+      server.middlewares.use(middlewareFor(createServerGateway(serverEnv(server.config.mode))))
     },
     configurePreviewServer: (server) => {
-      server.middlewares.use(middlewareFor(createServerGateway(process.env)))
+      server.middlewares.use(middlewareFor(createServerGateway(serverEnv(server.config.mode))))
     },
   }
 }
