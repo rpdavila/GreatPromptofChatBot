@@ -22,7 +22,7 @@ test('a chat message travels as a POST to /api/chat', async ({ page }) => {
 
 test('an audit travels as a POST to /api/audit with the policy and a UTC period that includes the To day', async ({ page }) => {
   await page.goto('/auditor')
-  await page.getByLabel('Relaxed').check()
+  await page.getByLabel('Policy').selectOption('relaxed')
   const request = page.waitForRequest('**/api/audit')
   await page.getByRole('button', { name: 'Run the audit' }).click()
 
