@@ -86,6 +86,7 @@ Every tracked file, and why it is there:
 │   ├── project-brief.md               - what this tool is for and what it deliberately does not do
 │   ├── formats.md                     - the events.jsonl line and the policy file, defined
 │   ├── contract.md                    - the shapes and the two endpoints the parts build against (Step 0)
+│   ├── architecture.drawio            - how a request travels through the code, as a draw.io diagram pinned to a commit
 │   ├── DEPLOYMENT.md                  - for the agent: putting a project online, when the person wants it (any host)
 │   └── LAB.md                         - a worked example: one app built stage by stage, taken online with Vercel
 ├── infra/                             - the demo's Azure resources as Terraform (docs/adr/ADR-0006)
