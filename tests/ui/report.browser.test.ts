@@ -70,3 +70,15 @@ test('prints the report alone, every finding included', async ({ page }) => {
   for (const card of await page.locator('.finding').all()) await expect(card).toBeVisible()
   await expect(page.locator('.finding')).toHaveCount(8)
 })
+
+// Seen once at 700 and 900 wide: an unbroken period ran past its own column
+// into the next one.
+test('keeps every report detail inside its own column, at any width', async ({ page }) => {
+  for (let width = 320; width <= 1400; width += 20) {
+    await page.setViewportSize({ width, height: 900 })
+    const overflowing = await page.locator('.report-meta dd').evaluateAll((cells) =>
+      cells.filter((cell) => cell.scrollWidth > (cell.parentElement?.clientWidth ?? 0)).map((cell) => cell.className),
+    )
+    expect(overflowing, `at ${width}px`).toStrictEqual([])
+  }
+})

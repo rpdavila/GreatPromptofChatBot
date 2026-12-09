@@ -106,7 +106,7 @@ button[type='submit']:disabled { opacity: .55; cursor: progress; }
   font: inherit; font-size: .9rem; cursor: pointer; border: 1px solid var(--line); border-radius: .4rem;
   padding: .45rem .9rem; background: var(--card); color: var(--ink);
 }
-.report-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem 1.5rem; margin: 0; }
+.report-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1.5rem; margin: 0; }
 .report-meta dt { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; }
 .report-meta dd { margin: .15rem 0 0; font-weight: 600; }
 .report-period { white-space: nowrap; }
