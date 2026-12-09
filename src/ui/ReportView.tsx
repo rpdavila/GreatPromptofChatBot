@@ -1,6 +1,15 @@
 import type { Report } from '../shared/report'
 import { LEGAL_ASSESSMENT_NOTICE, UNSEEN_TRAFFIC_NOTICE } from '../shared/report'
-import { countOf, findingsOf, findingTitle, periodOf, readableOf, runAtOf, warningsPointerOf } from './report-summary'
+import {
+  countOf,
+  findingsOf,
+  findingTitle,
+  PERIOD_SEPARATOR,
+  periodOf,
+  readableOf,
+  runAtOf,
+  warningsPointerOf,
+} from './report-summary'
 
 export function ReportView({
   report,
@@ -68,10 +77,10 @@ export function ReportView({
                 one unbroken line overflowed at 320px in CI's wider font. */}
             <dd className="report-period">
               {periodOf(report)
-                .split(' to ')
+                .split(PERIOD_SEPARATOR)
                 .map((day, index) => (
                   <span key={day}>
-                    {index > 0 && ' to '}
+                    {index > 0 && PERIOD_SEPARATOR}
                     <span className="day">{day}</span>
                   </span>
                 ))}

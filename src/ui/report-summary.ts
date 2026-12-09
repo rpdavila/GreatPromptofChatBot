@@ -18,10 +18,13 @@ function count(n: number, one: string, many: string): string {
 // included: 2026-11-01T00:00:00Z to 2026-12-03T00:00:00Z reads "2026-11-01 to
 // 2026-12-02", the dates the form was given. A period inside one day is that
 // day alone, since "2026-12-01 to 2026-12-01" reads like a typo.
+// The screen breaks a narrow line at this and never inside a date.
+export const PERIOD_SEPARATOR = ' to '
+
 function days(period: AuditedReport['period']): string {
   const first = period.from.slice(0, 10)
   const last = new Date(Date.parse(period.to) - 1).toISOString().slice(0, 10)
-  return first === last ? first : `${first} to ${last}`
+  return first === last ? first : `${first}${PERIOD_SEPARATOR}${last}`
 }
 
 // The period the report says it covers, which is not necessarily the period
