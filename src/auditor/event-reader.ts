@@ -1,4 +1,5 @@
 import type { Event } from '../shared/event'
+import { isUtcTimestamp } from '../shared/time'
 
 export type UnreadableReason =
   | 'broken_json'
@@ -12,8 +13,6 @@ export type ReadEventsResult = {
 }
 
 const EVENT_FIELD_COUNT = 7
-
-const UTC_TIMESTAMP = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?Z$/
 
 // Reads an event log (JSON Lines) and never stops at a bad line: each one is
 // counted under a reason instead. No line number or line content is kept,
@@ -77,24 +76,6 @@ function countsMatchCategories(categories: string[], counts: Record<string, unkn
   return (
     Object.keys(counts).every((key) => categories.includes(key)) &&
     categories.every((category) => Object.hasOwn(counts, category))
-  )
-}
-
-function isUtcTimestamp(value: unknown): boolean {
-  if (typeof value !== 'string') return false
-  const match = UTC_TIMESTAMP.exec(value)
-  if (!match) return false
-  const [year, month, day, hour, minute, second] = match.slice(1, 7).map(Number)
-  // Date.UTC rolls an impossible date such as 2026-13-45 over into a later
-  // real one instead of failing, so a real date is one that round-trips.
-  const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second))
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day &&
-    date.getUTCHours() === hour &&
-    date.getUTCMinutes() === minute &&
-    date.getUTCSeconds() === second
   )
 }
 
